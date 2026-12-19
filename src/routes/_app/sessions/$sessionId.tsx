@@ -1,0 +1,793 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  Ban,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Loader2,
+  Play,
+  QrCode,
+  Search,
+  Users,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { QrScannerModal } from "@/components/shared/qr-scanner-modal";
+import {
+  AttendanceStatusBadge,
+  SessionStatusBadge,
+  StayedUntilEndBadge,
+} from "@/components/shared/status-badges";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import type { AttendanceStatus, SessionStatus } from "@/lib/db/schema";
+import {
+  updateAttendanceStatusFn,
+  updateStayedUntilEndFn,
+} from "@/lib/server/attendance.functions";
+import { getSessionDetailFn, transitionSessionStatusFn } from "@/lib/server/sessions.functions";
+import { cn } from "@/lib/utils";
+import type { AttendanceMutationResult } from "@/modules/attendance/types";
+import {
+  canManageClosingRollCall,
+  canMutateAttendance,
+  hasPermission,
+} from "@/modules/auth-access/permissions";
+import { calculateAttendanceRate, formatAttendanceRate } from "@/modules/reports/metrics";
+import type { SessionDetailParticipantRow, SessionDetailResult } from "@/modules/sessions/types";
+
+interface SessionDetailSearch {
+  tab?: "attendance" | "rollcall";
+  scan?: string;
+}
+
+export const Route = createFileRoute("/_app/sessions/$sessionId")({
+  validateSearch: (raw: Record<string, unknown>): SessionDetailSearch => ({
+    tab: raw.tab === "rollcall" ? "rollcall" : "attendance",
+    scan: typeof raw.scan === "string" ? raw.scan : undefined,
+  }),
+  // Single server RPC loads session metadata + all enrolled participants (Closing Roll Call is derived in memory).
+  loader: async ({ params }) => getSessionDetailFn({ data: { id: params.sessionId } }),
+  component: SessionDetailPage,
+});
+
+function recomputeCounts(rows: SessionDetailParticipantRow[]) {
+  let present = 0;
+  let sick = 0;
+  let excused = 0;
+  let absent = 0;
+  let stayedTrue = 0;
+  let stayedFalse = 0;
+  let stayedUnconfirmed = 0;
+
+  for (const row of rows) {
+    if (row.attendanceStatus === "present") {
+      present += 1;
+      if (row.stayedUntilEnd === true) stayedTrue += 1;
+      else if (row.stayedUntilEnd === false) stayedFalse += 1;
+      else stayedUnconfirmed += 1;
+    } else if (row.attendanceStatus === "sick") {
+      sick += 1;
+    } else if (row.attendanceStatus === "excused") {
+      excused += 1;
+    } else {
+      absent += 1;
+    }
+  }
+
+  return {
+    totalParticipants: rows.length,
+    present,
+    sick,
+    excused,
+    absent,
+    stayedTrue,
+    stayedFalse,
+    stayedUnconfirmed,
+    attendanceRate: calculateAttendanceRate(present, rows.length),
+  };
+}
+
+function SessionDetailPage() {
+  const initialDetail = Route.useLoaderData();
+  const { sessionId } = Route.useParams();
+  const searchParams = Route.useSearch();
+  const { actor } = Route.useRouteContext();
+
+  const [detail, setDetail] = useState<SessionDetailResult>(initialDetail);
+
+  useEffect(() => {
+    setDetail(initialDetail);
+  }, [initialDetail]);
+  const [activeTab, setActiveTab] = useState<"attendance" | "rollcall">(
+    searchParams.tab === "rollcall" ? "rollcall" : "attendance",
+  );
+  const [scannerOpen, setScannerOpen] = useState(
+    searchParams.scan === "1" && initialDetail.session.status === "ongoing",
+  );
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | AttendanceStatus>("");
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: "success" | "error"; message: string } | null>(
+    null,
+  );
+
+  const canStart = hasPermission(actor.role, "session:start");
+  const canComplete = hasPermission(actor.role, "session:complete");
+  const canCancel = hasPermission(actor.role, "session:cancel");
+  const canEditAttendanceNow = canMutateAttendance(actor.role, detail.session.status);
+  const canEditRollCallNow = canManageClosingRollCall(actor.role, detail.session.status);
+  const canScanQr = detail.session.status === "ongoing" && canEditAttendanceNow;
+
+  // Instant client-side filtering & derived Closing Roll Call (0 extra network round trips!)
+  const counts = useMemo(() => recomputeCounts(detail.participants), [detail.participants]);
+
+  const filteredParticipants = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return detail.participants.filter((row) => {
+      if (statusFilter && row.attendanceStatus !== statusFilter) {
+        return false;
+      }
+      if (
+        q &&
+        !row.fullName.toLowerCase().includes(q) &&
+        !row.participantId.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [detail.participants, search, statusFilter]);
+
+  const rollCallParticipants = useMemo(
+    () => detail.participants.filter((row) => row.attendanceStatus === "present"),
+    [detail.participants],
+  );
+  const rollCallIsComplete = counts.present > 0 && counts.stayedUnconfirmed === 0;
+
+  function patchParticipantRow(
+    participantUuid: string,
+    patch: {
+      attendanceStatus: AttendanceStatus;
+      stayedUntilEnd: boolean | null;
+      recordedAt?: string;
+    },
+  ) {
+    setDetail((prev) => ({
+      ...prev,
+      participants: prev.participants.map((row) =>
+        row.participantUuid === participantUuid
+          ? {
+              ...row,
+              attendanceStatus: patch.attendanceStatus,
+              stayedUntilEnd: patch.stayedUntilEnd,
+              recordedAt: patch.recordedAt ?? row.recordedAt,
+            }
+          : row,
+      ),
+    }));
+  }
+
+  async function handleTransition(nextStatus: SessionStatus) {
+    if (isTransitioning) return;
+
+    if (nextStatus === "cancelled") {
+      const ok = window.confirm(
+        `Batalkan Session "${detail.session.sessionName}"? Session dibatalkan tidak masuk Monthly Recap.`,
+      );
+      if (!ok) return;
+    } else if (nextStatus === "completed") {
+      const unconfirmedWarning =
+        counts.stayedUnconfirmed > 0
+          ? ` Masih ada ${counts.stayedUnconfirmed} Participant Present yang belum dikonfirmasi di Closing Roll Call.`
+          : "";
+      const ok = window.confirm(
+        `Selesaikan Session "${detail.session.sessionName}"?${unconfirmedWarning} Attendance akan terkunci bagi Panitia.`,
+      );
+      if (!ok) return;
+    }
+
+    setIsTransitioning(true);
+    try {
+      const result = await transitionSessionStatusFn({
+        data: { id: sessionId, nextStatus },
+      });
+      if (!result.ok) {
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      if (nextStatus !== "ongoing") {
+        setScannerOpen(false);
+      }
+      setDetail((prev) => ({ ...prev, session: result.data }));
+      setFeedback({ tone: "success", message: "Status Session diperbarui." });
+    } finally {
+      setIsTransitioning(false);
+    }
+  }
+
+  async function handleStatusChange(
+    participantUuid: string,
+    participantName: string,
+    nextStatus: AttendanceStatus,
+  ) {
+    const previousRow = detail.participants.find((r) => r.participantUuid === participantUuid);
+    if (!previousRow) return;
+
+    const optimisticStayed =
+      nextStatus === "present"
+        ? previousRow.attendanceStatus === "present"
+          ? previousRow.stayedUntilEnd
+          : null
+        : null;
+
+    // Optimistic UI update (0ms perceived latency)
+    patchParticipantRow(participantUuid, {
+      attendanceStatus: nextStatus,
+      stayedUntilEnd: optimisticStayed,
+    });
+    setBusyRowId(participantUuid);
+    setFeedback(null);
+
+    try {
+      const result = await updateAttendanceStatusFn({
+        data: {
+          sessionId,
+          participantUuid,
+          attendanceStatus: nextStatus,
+        },
+      });
+      if (!result.ok) {
+        // Rollback on failure
+        patchParticipantRow(participantUuid, {
+          attendanceStatus: previousRow.attendanceStatus,
+          stayedUntilEnd: previousRow.stayedUntilEnd,
+          recordedAt: previousRow.recordedAt,
+        });
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      patchParticipantRow(participantUuid, {
+        attendanceStatus: result.data.attendanceStatus,
+        stayedUntilEnd: result.data.stayedUntilEnd,
+        recordedAt: result.data.recordedAt,
+      });
+      setFeedback({
+        tone: "success",
+        message: `Attendance ${participantName} diubah menjadi ${nextStatus.toUpperCase()}.`,
+      });
+    } catch {
+      patchParticipantRow(participantUuid, {
+        attendanceStatus: previousRow.attendanceStatus,
+        stayedUntilEnd: previousRow.stayedUntilEnd,
+        recordedAt: previousRow.recordedAt,
+      });
+      setFeedback({
+        tone: "error",
+        message: "Gagal menyimpan perubahan. Periksa koneksi dan coba lagi.",
+      });
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  async function handleStayedChange(
+    participantUuid: string,
+    participantName: string,
+    nextStayed: boolean | null,
+  ) {
+    const previousRow = detail.participants.find((r) => r.participantUuid === participantUuid);
+    if (!previousRow) return;
+
+    // Optimistic UI update (0ms perceived latency)
+    patchParticipantRow(participantUuid, {
+      attendanceStatus: previousRow.attendanceStatus,
+      stayedUntilEnd: nextStayed,
+    });
+    setBusyRowId(participantUuid);
+    setFeedback(null);
+
+    try {
+      const result = await updateStayedUntilEndFn({
+        data: {
+          sessionId,
+          participantUuid,
+          stayedUntilEnd: nextStayed,
+        },
+      });
+      if (!result.ok) {
+        patchParticipantRow(participantUuid, {
+          attendanceStatus: previousRow.attendanceStatus,
+          stayedUntilEnd: previousRow.stayedUntilEnd,
+        });
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      patchParticipantRow(participantUuid, {
+        attendanceStatus: result.data.attendanceStatus,
+        stayedUntilEnd: result.data.stayedUntilEnd,
+        recordedAt: result.data.recordedAt,
+      });
+      const label =
+        nextStayed === true
+          ? "Sampai Selesai"
+          : nextStayed === false
+            ? "Pulang Awal (tetap Present)"
+            : "Belum Dikonfirmasi";
+      setFeedback({
+        tone: "success",
+        message: `Closing Roll Call ${participantName}: ${label}.`,
+      });
+    } catch {
+      patchParticipantRow(participantUuid, {
+        attendanceStatus: previousRow.attendanceStatus,
+        stayedUntilEnd: previousRow.stayedUntilEnd,
+      });
+      setFeedback({
+        tone: "error",
+        message: "Gagal menyimpan perubahan. Periksa koneksi dan coba lagi.",
+      });
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  function handleQrRecorded(record: AttendanceMutationResult) {
+    patchParticipantRow(record.participantUuid, {
+      attendanceStatus: record.attendanceStatus,
+      stayedUntilEnd: record.stayedUntilEnd,
+      recordedAt: record.recordedAt,
+    });
+  }
+
+  const { session } = detail;
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link
+          to="/sessions"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <span>Kembali ke Daftar Session</span>
+        </Link>
+      </div>
+
+      {/* Session Header */}
+      <section className="rounded-xl border border-border bg-card p-6 shadow-2xs">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                {session.sessionName}
+              </h1>
+              <SessionStatusBadge status={session.status} />
+            </div>
+            <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
+              {session.sessionDate} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}{" "}
+              WIB · Dibuat oleh {session.createdByName}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {canScanQr ? (
+              <Button onClick={() => setScannerOpen(true)}>
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                <span>Scan QR</span>
+              </Button>
+            ) : null}
+            {session.status === "scheduled" && canStart ? (
+              <Button
+                aria-disabled={isTransitioning ? "true" : undefined}
+                onClick={() => void handleTransition("ongoing")}
+              >
+                {isTransitioning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Play className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Mulai Session</span>
+              </Button>
+            ) : null}
+            {session.status === "ongoing" && canComplete ? (
+              <Button
+                variant="secondary"
+                aria-disabled={isTransitioning ? "true" : undefined}
+                onClick={() => void handleTransition("completed")}
+              >
+                {isTransitioning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Selesaikan Session</span>
+              </Button>
+            ) : null}
+            {(session.status === "scheduled" || session.status === "ongoing") && canCancel ? (
+              <Button
+                variant="destructive"
+                aria-disabled={isTransitioning ? "true" : undefined}
+                onClick={() => void handleTransition("cancelled")}
+              >
+                <Ban className="h-4 w-4" aria-hidden="true" />
+                <span>Batalkan</span>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Summary KPI Strip (PRD 11.5) */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+          <div className="rounded-lg bg-muted/50 p-3">
+            <p className="text-xs text-muted-foreground">Total</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">{counts.totalParticipants}</p>
+          </div>
+          <div className="rounded-lg bg-status-positive-bg/60 p-3">
+            <p className="text-xs text-status-positive-fg">Present</p>
+            <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
+              {counts.present}
+            </p>
+          </div>
+          <div className="rounded-lg bg-status-warning-bg/60 p-3">
+            <p className="text-xs text-status-warning-fg">Sick</p>
+            <p className="mt-1 text-lg font-semibold text-status-warning-fg tabular-nums">
+              {counts.sick}
+            </p>
+          </div>
+          <div className="rounded-lg bg-status-info-bg/60 p-3">
+            <p className="text-xs text-status-info-fg">Excused</p>
+            <p className="mt-1 text-lg font-semibold text-status-info-fg tabular-nums">
+              {counts.excused}
+            </p>
+          </div>
+          <div className="rounded-lg bg-status-danger-bg/60 p-3">
+            <p className="text-xs text-status-danger-fg">Absent</p>
+            <p className="mt-1 text-lg font-semibold text-status-danger-fg tabular-nums">
+              {counts.absent}
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <p className="text-xs text-muted-foreground">Attendance Rate</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">
+              {formatAttendanceRate(counts.attendanceRate)}
+            </p>
+          </div>
+          <div className="rounded-lg bg-muted/50 p-3">
+            <p className="text-xs text-muted-foreground">Sampai Selesai</p>
+            <p className="mt-1 text-lg font-semibold tabular-nums">
+              {counts.stayedTrue}/{counts.present}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {feedback ? (
+        <div
+          role={feedback.tone === "error" ? "alert" : "status"}
+          className={
+            feedback.tone === "error"
+              ? "rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              : "rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
+          }
+        >
+          {feedback.message}
+        </div>
+      ) : null}
+
+      {/* View Switcher Tabs */}
+      <div
+        role="tablist"
+        aria-label="Mode tampilan Detail Session"
+        className="inline-flex rounded-lg border border-border bg-muted/40 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "attendance"}
+          onClick={() => setActiveTab("attendance")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+            activeTab === "attendance"
+              ? "bg-card text-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Users className="h-4 w-4" aria-hidden="true" />
+          <span>Manual Attendance</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "rollcall"}
+          onClick={() => setActiveTab("rollcall")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+            activeTab === "rollcall"
+              ? "bg-card text-foreground shadow-2xs"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+          <span>Closing Roll Call</span>
+          <Badge tone={rollCallIsComplete ? "positive" : "warning"} className="tabular-nums">
+            {counts.stayedTrue + counts.stayedFalse}/{counts.present}
+          </Badge>
+        </button>
+      </div>
+
+      {activeTab === "attendance" ? (
+        <>
+          <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+            <div className="grid gap-3 md:grid-cols-3">
+              <div className="relative md:col-span-2">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <Input
+                  aria-label="Cari ID atau Nama Participant di Session ini"
+                  placeholder="Cari ID atau nama Participant…"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="pl-10"
+                />
+              </div>
+              <Select
+                aria-label="Filter status kehadiran"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as "" | AttendanceStatus)}
+              >
+                <option value="">Semua Attendance Status</option>
+                <option value="present">Present</option>
+                <option value="sick">Sick</option>
+                <option value="excused">Excused</option>
+                <option value="absent">Absent</option>
+              </Select>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[740px] text-left text-sm">
+                <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">ID</th>
+                    <th className="px-4 py-3">Nama Participant</th>
+                    <th className="px-4 py-3">Kelompok / Desa</th>
+                    <th className="px-4 py-3">Attendance Status</th>
+                    <th className="px-4 py-3">Stayed Until the End</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredParticipants.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                        Tidak ada Participant yang sesuai filter.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredParticipants.map((row) => {
+                      const isRowBusy = busyRowId === row.participantUuid;
+                      return (
+                        <tr key={row.attendanceId} className="hover:bg-muted/30">
+                          <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
+                            {row.participantId}
+                          </td>
+                          <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
+                          <td className="px-4 py-3 text-muted-foreground">
+                            {row.group} · {row.village}
+                          </td>
+                          <td className="px-4 py-3">
+                            {canEditAttendanceNow ? (
+                              <div className="flex items-center gap-2">
+                                <Select
+                                  aria-label={`Attendance status untuk ${row.fullName}`}
+                                  value={row.attendanceStatus}
+                                  disabled={isRowBusy}
+                                  onChange={(event) =>
+                                    void handleStatusChange(
+                                      row.participantUuid,
+                                      row.fullName,
+                                      event.target.value as AttendanceStatus,
+                                    )
+                                  }
+                                  className="h-9 max-w-36 text-xs"
+                                >
+                                  <option value="present">Present</option>
+                                  <option value="sick">Sick</option>
+                                  <option value="excused">Excused</option>
+                                  <option value="absent">Absent</option>
+                                </Select>
+                                {isRowBusy ? (
+                                  <Loader2
+                                    className="h-4 w-4 animate-spin text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </div>
+                            ) : (
+                              <AttendanceStatusBadge status={row.attendanceStatus} />
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {row.attendanceStatus === "present" ? (
+                              canEditRollCallNow ? (
+                                <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
+                                  <input
+                                    type="checkbox"
+                                    checked={row.stayedUntilEnd === true}
+                                    disabled={isRowBusy}
+                                    onChange={(event) =>
+                                      void handleStayedChange(
+                                        row.participantUuid,
+                                        row.fullName,
+                                        event.target.checked,
+                                      )
+                                    }
+                                    className="h-4 w-4 rounded border-input accent-primary"
+                                  />
+                                  <StayedUntilEndBadge value={row.stayedUntilEnd} />
+                                </label>
+                              ) : (
+                                <StayedUntilEndBadge value={row.stayedUntilEnd} />
+                              )
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      ) : (
+        <section className="space-y-4">
+          <div className="rounded-xl border border-border bg-card p-5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Closing Roll Call — Konfirmasi Sampai Akhir
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Hanya menampilkan Participant berstatus Present. Participant yang pulang awal
+                  tetap berstatus Present (tidak otomatis menjadi Absent).
+                </p>
+              </div>
+              {counts.present === 0 ? (
+                <Badge tone="neutral">Belum ada Participant Present</Badge>
+              ) : rollCallIsComplete ? (
+                <Badge tone="positive">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Closing Roll Call Selesai</span>
+                </Badge>
+              ) : (
+                <Badge tone="warning">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{counts.stayedUnconfirmed} belum dikonfirmasi</span>
+                </Badge>
+              )}
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-4">
+              <div className="rounded-lg bg-muted/50 p-3">
+                <p className="text-xs text-muted-foreground">Total Present</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums">{counts.present}</p>
+              </div>
+              <div className="rounded-lg bg-status-positive-bg/60 p-3">
+                <p className="text-xs text-status-positive-fg">Sampai Selesai (TRUE)</p>
+                <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
+                  {counts.stayedTrue}
+                </p>
+              </div>
+              <div className="rounded-lg bg-status-warning-bg/60 p-3">
+                <p className="text-xs text-status-warning-fg">Pulang Awal (FALSE)</p>
+                <p className="mt-1 text-lg font-semibold text-status-warning-fg tabular-nums">
+                  {counts.stayedFalse}
+                </p>
+              </div>
+              <div className="rounded-lg bg-muted/50 p-3">
+                <p className="text-xs text-muted-foreground">Belum Dikonfirmasi (NULL)</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums">
+                  {counts.stayedUnconfirmed}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+            {rollCallParticipants.length === 0 ? (
+              <div className="px-6 py-10 text-center">
+                <p className="font-medium text-foreground">
+                  Belum ada Participant berstatus Present
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Catat kehadiran melalui Scan QR atau Manual Attendance terlebih dahulu.
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {rollCallParticipants.map((row) => {
+                  const isRowBusy = busyRowId === row.participantUuid;
+                  return (
+                    <li
+                      key={row.attendanceId}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-medium text-foreground">
+                          {row.fullName}{" "}
+                          <span className="font-mono text-xs text-muted-foreground">
+                            ({row.participantId})
+                          </span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {row.group} · {row.village}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StayedUntilEndBadge value={row.stayedUntilEnd} />
+                        {canEditRollCallNow ? (
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              size="sm"
+                              variant={row.stayedUntilEnd === true ? "default" : "outline"}
+                              disabled={isRowBusy}
+                              onClick={() =>
+                                void handleStayedChange(row.participantUuid, row.fullName, true)
+                              }
+                            >
+                              Sampai Akhir
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={row.stayedUntilEnd === false ? "secondary" : "outline"}
+                              disabled={isRowBusy}
+                              onClick={() =>
+                                void handleStayedChange(row.participantUuid, row.fullName, false)
+                              }
+                            >
+                              Pulang Awal
+                            </Button>
+                            {row.stayedUntilEnd !== null ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={isRowBusy}
+                                onClick={() =>
+                                  void handleStayedChange(row.participantUuid, row.fullName, null)
+                                }
+                              >
+                                Reset
+                              </Button>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        sessionId={sessionId}
+        sessionName={session.sessionName}
+        onRecorded={handleQrRecorded}
+      />
+    </div>
+  );
+}

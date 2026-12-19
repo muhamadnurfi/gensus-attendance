@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build & Framework Artifacts
+dist/
+.output/
+.vinxi/
+.tanstack/
+.wrangler/
+.cloudflare/
+worker-configuration.d.ts
+
+# Environment & Secrets (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+.dev.vars
+.dev.vars.*
+!.env.example
+!.dev.vars.example
+
+# Testing & Coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs & OS
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+
+# Local AI Skill Installations (keep AGENTS.md tracked)
+.agents/
+.junie/
+skills-lock.json

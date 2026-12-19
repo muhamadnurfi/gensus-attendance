@@ -1,0 +1,196 @@
+import { desc, eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { auditLogs, authUsers } from "@/lib/db/schema";
+import { DEV_SEED_CREDENTIALS, DEV_SEED_IDS, seedDevelopmentData } from "@/lib/db/seed";
+import { createTestDb, type TestDatabaseConnection } from "@/lib/db/test-db";
+import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import { canManageClosingRollCall, canMutateAttendance, hasPermission } from "../permissions";
+import {
+  createAuth,
+  getAuthenticatedActor,
+  hashPassword,
+  PBKDF2_ITERATIONS,
+  requireAuthenticatedActor,
+  verifyPassword,
+} from "../server";
+
+const TEST_ENV = {
+  appEnv: "test" as const,
+  betterAuthSecret: "test-secret-for-vitest-at-least-32-characters-long",
+  betterAuthUrl: "http://localhost:3000",
+};
+
+describe("auth-access PBKDF2 password hashing (ADR 0002)", () => {
+  it("hashes and verifies passwords with versioned PBKDF2 format capped at 100,000 iterations", async () => {
+    const hash = await hashPassword("Rahasia123!");
+    expect(hash.startsWith(`pbkdf2_sha256$${PBKDF2_ITERATIONS}$`)).toBe(true);
+    expect(PBKDF2_ITERATIONS).toBe(100_000);
+
+    await expect(verifyPassword("Rahasia123!", hash)).resolves.toBe(true);
+    await expect(verifyPassword("SalahPassword", hash)).resolves.toBe(false);
+    await expect(verifyPassword("Rahasia123!", "malformed-hash")).resolves.toBe(false);
+  });
+});
+
+describe("auth-access RBAC matrix (PRD Section 6)", () => {
+  it("grants Admin full operational and administrative permissions", () => {
+    expect(hasPermission("admin", "participant:manage")).toBe(true);
+    expect(hasPermission("admin", "committee:manage")).toBe(true);
+    expect(hasPermission("admin", "session:cancel")).toBe(true);
+    expect(hasPermission("admin", "session:delete")).toBe(true);
+    expect(hasPermission("admin", "audit:read")).toBe(true);
+    expect(canMutateAttendance("admin", "scheduled")).toBe(true);
+    expect(canMutateAttendance("admin", "ongoing")).toBe(true);
+    expect(canMutateAttendance("admin", "completed")).toBe(true);
+    expect(canMutateAttendance("admin", "cancelled")).toBe(false);
+    expect(canManageClosingRollCall("admin", "completed")).toBe(true);
+  });
+
+  it("restricts Panitia to allowed operational actions only", () => {
+    expect(hasPermission("panitia", "session:create")).toBe(true);
+    expect(hasPermission("panitia", "session:start")).toBe(true);
+    expect(hasPermission("panitia", "session:complete")).toBe(true);
+    expect(canMutateAttendance("panitia", "ongoing")).toBe(true);
+    expect(canManageClosingRollCall("panitia", "ongoing")).toBe(true);
+
+    // Forbidden for Panitia per PRD 6.2
+    expect(hasPermission("panitia", "participant:manage")).toBe(false);
+    expect(hasPermission("panitia", "committee:manage")).toBe(false);
+    expect(hasPermission("panitia", "session:cancel")).toBe(false);
+    expect(hasPermission("panitia", "session:delete")).toBe(false);
+    expect(hasPermission("panitia", "audit:read")).toBe(false);
+    expect(canMutateAttendance("panitia", "scheduled")).toBe(false);
+    expect(canMutateAttendance("panitia", "completed")).toBe(false);
+    expect(canManageClosingRollCall("panitia", "completed")).toBe(false);
+  });
+});
+
+describe("auth-access Better Auth integration, account status, and audit trail", () => {
+  let conn: TestDatabaseConnection;
+
+  beforeEach(async () => {
+    conn = await createTestDb();
+    await seedDevelopmentData(conn.db);
+  });
+
+  afterEach(async () => {
+    await conn.close();
+  });
+
+  it("authenticates active Admin by email and username, validates session, and logs LOGIN_SUCCESS + LOGOUT", async () => {
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+
+    const signInResponse = await auth.api.signInUsername({
+      body: {
+        username: DEV_SEED_CREDENTIALS.admin.username,
+        password: DEV_SEED_CREDENTIALS.admin.password,
+      },
+      asResponse: true,
+    });
+    expect(signInResponse.status).toBe(200);
+
+    const setCookie = signInResponse.headers.get("set-cookie");
+    expect(setCookie).toBeTruthy();
+
+    const sessionHeaders = new Headers({ cookie: setCookie ?? "" });
+    const actor = await requireAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, "audit:read", {
+      includeTanStackCookies: false,
+    });
+
+    expect(actor.role).toBe("admin");
+    expect(actor.email).toBe("admin@gensus.local");
+
+    // Sign out must invalidate session and write LOGOUT audit log
+    const signOutResponse = await auth.api.signOut({
+      headers: sessionHeaders,
+      asResponse: true,
+    });
+    expect(signOutResponse.status).toBe(200);
+
+    const afterSignOut = await getAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, {
+      includeTanStackCookies: false,
+    });
+    expect(afterSignOut).toBeNull();
+
+    const logs = await conn.db.select().from(auditLogs).orderBy(desc(auditLogs.timestamp));
+    const actions = logs.map((l) => l.action);
+    expect(actions).toContain("LOGIN_SUCCESS");
+    expect(actions).toContain("LOGOUT");
+  });
+
+  it("blocks inactive accounts from logging in and records LOGIN_FAILED", async () => {
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+
+    const inactiveRes = await auth.api.signInEmail({
+      body: { email: "panitia2@gensus.local", password: "Panitia1234!" },
+      asResponse: true,
+    });
+    expect(inactiveRes.status).toBeGreaterThanOrEqual(400);
+
+    const failedLogs = await conn.db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.action, "LOGIN_FAILED"));
+    expect(failedLogs.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("enforces server-side RBAC and invalidates existing sessions immediately when user is deactivated", async () => {
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+
+    const signInResponse = await auth.api.signInEmail({
+      body: { email: "panitia1@gensus.local", password: "Panitia1234!" },
+      asResponse: true,
+    });
+    expect(signInResponse.status).toBe(200);
+
+    const sessionHeaders = new Headers({
+      cookie: signInResponse.headers.get("set-cookie") ?? "",
+    });
+
+    // Panitia can create sessions, but is forbidden from reading Audit Log
+    const actor = await requireAuthenticatedActor(
+      conn.db,
+      TEST_ENV,
+      sessionHeaders,
+      "session:create",
+      { includeTanStackCookies: false },
+    );
+    expect(actor.role).toBe("panitia");
+
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, "audit:read", {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(ForbiddenError);
+
+    // Deactivating the user in DB immediately cuts off active session
+    await conn.db
+      .update(authUsers)
+      .set({ accountStatus: "inactive", banned: true })
+      .where(eq(authUsers.id, DEV_SEED_IDS.panitiaActiveUserId));
+
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, "session:create", {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(UnauthorizedError);
+  });
+
+  it("rejects public sign-up (PRD 7.3 — no public Admin or Committee registration)", async () => {
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+
+    const signUpRes = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-up/email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Intruder",
+          email: "intruder@example.com",
+          password: "Password123!",
+        }),
+      }),
+    );
+
+    expect(signUpRes.status).toBeGreaterThanOrEqual(400);
+  });
+});

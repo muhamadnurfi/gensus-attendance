@@ -1,0 +1,9 @@
+# ==============================================================================
+# GENSUS Attendance System — Wrangler Local Development Secrets Template
+# Copy to `.dev.vars` for `wrangler dev` / `vite dev`. NEVER commit `.dev.vars`!
+# ==============================================================================
+
+APP_ENV=development
+DATABASE_URL=postgresql://USER:PASSWORD@ep-dev-pooler.region.aws.neon.tech/gensus_dev?sslmode=require
+BETTER_AUTH_SECRET=replace-with-at-least-32-char-random-secret
+BETTER_AUTH_URL=http://localhost:3000

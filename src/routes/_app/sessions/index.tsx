@@ -1,0 +1,478 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  AlertCircle,
+  Ban,
+  CheckCircle2,
+  Eye,
+  Loader2,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SessionStatusBadge } from "@/components/shared/status-badges";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
+import { TimeInput24h } from "@/components/ui/time-input-24h";
+import type { SessionStatus } from "@/lib/db/schema";
+import {
+  createSessionFn,
+  deleteSessionFn,
+  listSessionsFn,
+  transitionSessionStatusFn,
+} from "@/lib/server/sessions.functions";
+import { hasPermission } from "@/modules/auth-access/permissions";
+import { formatAttendanceRate } from "@/modules/reports/metrics";
+import type { SessionListItem, SessionListResult } from "@/modules/sessions/types";
+
+export const Route = createFileRoute("/_app/sessions/")({
+  loader: async () => listSessionsFn({ data: { page: 1, pageSize: 100 } }),
+  component: SessionsListPage,
+});
+
+function todayIsoDate(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+}
+
+function formatDateDdMmYyyy(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) {
+    return isoDate;
+  }
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
+function SessionsListPage() {
+  const initialData = Route.useLoaderData();
+  const { actor } = Route.useRouteContext();
+  const canCreate = hasPermission(actor.role, "session:create");
+  const canStart = hasPermission(actor.role, "session:start");
+  const canComplete = hasPermission(actor.role, "session:complete");
+  const canCancel = hasPermission(actor.role, "session:cancel");
+  const canDelete = hasPermission(actor.role, "session:delete");
+
+  const [data, setData] = useState<SessionListResult>(initialData);
+  const [isCompleteDataset, setIsCompleteDataset] = useState(
+    initialData.total <= initialData.items.length,
+  );
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | SessionStatus>("");
+
+  useEffect(() => {
+    setData(initialData);
+    setIsCompleteDataset(initialData.total <= initialData.items.length);
+  }, [initialData]);
+  const [feedback, setFeedback] = useState<{ tone: "success" | "error"; message: string } | null>(
+    null,
+  );
+
+  // Create Session Modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [sessionName, setSessionName] = useState("");
+  const [sessionDate, setSessionDate] = useState(todayIsoDate());
+  const [startTime, setStartTime] = useState("19:00");
+  const [endTime, setEndTime] = useState("21:00");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const reload = useCallback(async () => {
+    const fresh = await listSessionsFn({
+      data: {
+        page: 1,
+        pageSize: 20,
+        search: search.trim() || undefined,
+        status: statusFilter || undefined,
+      },
+    });
+    setData(fresh);
+  }, [search, statusFilter]);
+
+  const isFirstFilterRun = useRef(true);
+  const prevSearchRef = useRef(search);
+  useEffect(() => {
+    if (isFirstFilterRun.current) {
+      isFirstFilterRun.current = false;
+      return;
+    }
+    if (isCompleteDataset) {
+      prevSearchRef.current = search;
+      return;
+    }
+    const isSearchTyping = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    const delay = isSearchTyping ? 150 : 0;
+    const timer = setTimeout(() => {
+      void reload();
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [isCompleteDataset, reload, search]);
+
+  const visibleItems = useMemo(() => {
+    if (!isCompleteDataset) {
+      return data.items;
+    }
+    const q = search.trim().toLowerCase();
+    return data.items.filter((item) => {
+      if (statusFilter && item.status !== statusFilter) return false;
+      if (q && !item.sessionName.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [isCompleteDataset, data.items, search, statusFilter]);
+
+  async function handleCreateSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isCreating) return;
+
+    setFormError(null);
+    setIsCreating(true);
+    try {
+      const result = await createSessionFn({
+        data: {
+          sessionName: sessionName.trim(),
+          sessionDate,
+          startTime,
+          endTime,
+        },
+      });
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
+      setCreateOpen(false);
+      setSessionName("");
+      setData((prev) => ({
+        ...prev,
+        total: prev.total + 1,
+        items: [result.data, ...prev.items],
+      }));
+      setFeedback({
+        tone: "success",
+        message: `Session "${result.data.sessionName}" dibuat dan ${result.data.counts.totalParticipants} Participant aktif terdaftar dengan status awal Absent.`,
+      });
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
+  async function handleTransition(item: SessionListItem, nextStatus: SessionStatus) {
+    if (nextStatus === "cancelled") {
+      const ok = window.confirm(
+        `Batalkan Session "${item.sessionName}"? Session yang dibatalkan tidak dihitung dalam Monthly Recap.`,
+      );
+      if (!ok) return;
+    } else if (nextStatus === "completed") {
+      const ok = window.confirm(
+        `Selesaikan Session "${item.sessionName}"? Setelah selesai, attendance terkunci bagi Panitia.`,
+      );
+      if (!ok) return;
+    }
+
+    const result = await transitionSessionStatusFn({
+      data: { id: item.id, nextStatus },
+    });
+    if (!result.ok) {
+      setFeedback({ tone: "error", message: result.message });
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      items: prev.items.map((row) => (row.id === item.id ? result.data : row)),
+    }));
+    setFeedback({
+      tone: "success",
+      message: `Status Session "${item.sessionName}" diperbarui.`,
+    });
+  }
+
+  async function handleDelete(item: SessionListItem) {
+    const ok = window.confirm(
+      `Hapus permanen Session "${item.sessionName}"? Tindakan ini tercatat dalam Audit Log.`,
+    );
+    if (!ok) return;
+
+    const result = await deleteSessionFn({ data: item.id });
+    if (!result.ok) {
+      setFeedback({ tone: "error", message: result.message });
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      total: Math.max(0, prev.total - 1),
+      items: prev.items.filter((row) => row.id !== item.id),
+    }));
+    setFeedback({
+      tone: "success",
+      message: `Session "${item.sessionName}" dihapus.`,
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Session Management
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Kelola jadwal dan lifecycle kegiatan pengajian (Terjadwal → Berlangsung → Selesai).
+          </p>
+        </div>
+        {canCreate ? (
+          <Button
+            onClick={() => {
+              setFormError(null);
+              setSessionDate(todayIsoDate());
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Buat Session</span>
+          </Button>
+        ) : null}
+      </div>
+
+      {feedback ? (
+        <div
+          role={feedback.tone === "error" ? "alert" : "status"}
+          className={
+            feedback.tone === "error"
+              ? "rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+              : "rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
+          }
+        >
+          {feedback.message}
+        </div>
+      ) : null}
+
+      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+        <div className="grid gap-3 md:grid-cols-3">
+          <div className="relative md:col-span-2">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label="Cari nama Session"
+              placeholder="Cari nama Session…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select
+            aria-label="Filter status Session"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as "" | SessionStatus)}
+          >
+            <option value="">Semua Status</option>
+            <option value="scheduled">Terjadwal</option>
+            <option value="ongoing">Berlangsung</option>
+            <option value="completed">Selesai</option>
+            <option value="cancelled">Dibatalkan</option>
+          </Select>
+        </div>
+      </section>
+
+      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-4 py-3">Session</th>
+                <th className="px-4 py-3">Tanggal & Waktu</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Kehadiran</th>
+                <th className="px-4 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {visibleItems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-10 text-center">
+                    <p className="font-medium text-foreground">Belum ada Session</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Buat Session pengajian baru untuk mendaftarkan semua Participant aktif secara
+                      otomatis.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                visibleItems.map((item) => (
+                  <tr key={item.id} className="hover:bg-muted/30">
+                    <td className="px-4 py-3">
+                      <Link
+                        to="/sessions/$sessionId"
+                        params={{ sessionId: item.id }}
+                        className="font-medium text-foreground hover:text-primary hover:underline"
+                      >
+                        {item.sessionName}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">
+                        Dibuat oleh {item.createdByName}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground tabular-nums">
+                      <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
+                      <div className="text-xs">
+                        {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)} WIB
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <SessionStatusBadge status={item.status} />
+                    </td>
+                    <td className="px-4 py-3 tabular-nums">
+                      <div className="font-medium text-foreground">
+                        {item.counts.present}/{item.counts.totalParticipants} Present (
+                        {formatAttendanceRate(item.counts.attendanceRate)})
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        S:{item.counts.sick} · I:{item.counts.excused} · A:{item.counts.absent}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Link to="/sessions/$sessionId" params={{ sessionId: item.id }}>
+                          <Button variant="outline" size="sm">
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Detail</span>
+                          </Button>
+                        </Link>
+                        {item.status === "scheduled" && canStart ? (
+                          <Button
+                            size="sm"
+                            onClick={() => void handleTransition(item, "ongoing")}
+                            title="Mulai Session"
+                          >
+                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Mulai</span>
+                          </Button>
+                        ) : null}
+                        {item.status === "ongoing" && canComplete ? (
+                          <Button
+                            size="sm"
+                            onClick={() => void handleTransition(item, "completed")}
+                            title="Selesaikan Session"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Selesai</span>
+                          </Button>
+                        ) : null}
+                        {(item.status === "scheduled" || item.status === "ongoing") && canCancel ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleTransition(item, "cancelled")}
+                            aria-label={`Batalkan ${item.sessionName}`}
+                            title="Batalkan Session"
+                          >
+                            <Ban className="h-4 w-4 text-destructive" aria-hidden="true" />
+                          </Button>
+                        ) : null}
+                        {(item.status === "scheduled" || item.status === "cancelled") &&
+                        canDelete ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => void handleDelete(item)}
+                            aria-label={`Hapus ${item.sessionName}`}
+                            title="Hapus Session"
+                          >
+                            <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Create Session Modal */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Buat Session Baru"
+        description="Semua Participant berstatus Aktif akan otomatis terdaftar dengan status awal Absent."
+      >
+        {formError ? (
+          <div
+            role="alert"
+            className="mb-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{formError}</span>
+          </div>
+        ) : null}
+
+        <form onSubmit={handleCreateSubmit} noValidate className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="s-name">Nama Session</Label>
+            <Input
+              id="s-name"
+              placeholder="Pengajian Rutin Pekan 4"
+              value={sessionName}
+              onChange={(event) => setSessionName(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="s-date">Tanggal Session</Label>
+            <Input
+              id="s-date"
+              type="date"
+              value={sessionDate}
+              onChange={(event) => setSessionDate(event.target.value)}
+              required
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="s-start">Waktu Mulai (00.00–24.00 WIB)</Label>
+              <TimeInput24h
+                id="s-start"
+                label="Waktu Mulai"
+                value={startTime}
+                onChange={setStartTime}
+                allowMidnightEnd={false}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="s-end">Waktu Selesai (00.00–24.00 WIB)</Label>
+              <TimeInput24h
+                id="s-end"
+                label="Waktu Selesai"
+                value={endTime}
+                onChange={setEndTime}
+                allowMidnightEnd
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              Batal
+            </Button>
+            <Button type="submit" aria-disabled={isCreating ? "true" : undefined}>
+              {isCreating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+              <span>Buat Session</span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
