@@ -6,7 +6,7 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: isProd ? "gensus-attendance-prod" : "gensus-attendance-dev",
-      compatibilityDate: "2026-12-19",
+      compatibilityDate: "2026-12-16",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "@tanstack/react-start/server-entry",
       observability: {

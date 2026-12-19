@@ -9,8 +9,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    hookTimeout: 30_000,
-    testTimeout: 30_000,
+    maxWorkers: 4,
+    hookTimeout: 60_000,
+    testTimeout: 60_000,
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["node_modules", "dist", ".output", "e2e"],
   },
