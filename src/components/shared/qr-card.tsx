@@ -14,6 +14,15 @@ export interface QrCardProps {
   onRegenerate?: () => void;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export function QrCard({
   participantId,
   fullName,
@@ -46,14 +55,18 @@ export function QrCard({
   }, [qrToken]);
 
   function handlePrintCard() {
-    if (!dataUrl) return;
+    if (!dataUrl?.startsWith("data:image/")) return;
     const printWindow = window.open("", "_blank", "width=420,height=560");
     if (!printWindow) return;
+    const safeId = escapeHtml(participantId);
+    const safeName = escapeHtml(fullName);
+    const safeGroup = escapeHtml(group);
+    const safeVillage = escapeHtml(village);
     printWindow.document.write(`<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8" />
-  <title>Kartu QR — ${participantId}</title>
+  <title>Kartu QR — ${safeId}</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; padding: 24px; margin: 0; color: #0f172a; }
     .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; width: 280px; }
@@ -67,10 +80,10 @@ export function QrCard({
 <body>
   <div class="card">
     <div class="brand">GENSUS Attendance Card</div>
-    <div class="name">${fullName.replaceAll("<", "&lt;")}</div>
-    <div class="meta">${group.replaceAll("<", "&lt;")} · ${village.replaceAll("<", "&lt;")}</div>
-    <img src="${dataUrl}" alt="QR Code ${participantId}" />
-    <div class="id">${participantId.replaceAll("<", "&lt;")}</div>
+    <div class="name">${safeName}</div>
+    <div class="meta">${safeGroup} · ${safeVillage}</div>
+    <img src="${dataUrl}" alt="QR Code ${safeId}" />
+    <div class="id">${safeId}</div>
   </div>
   <script>window.onload = () => { window.print(); };</script>
 </body>

@@ -73,12 +73,17 @@
   --status-neutral-bg: oklch(0.94 0.006 250);
   --status-neutral-fg: oklch(0.38 0.018 250);
 
-  /* Transitions.dev Motion Tokens */
-  --modal-open-dur: 250ms;
-  --modal-close-dur: 150ms;
-  --modal-scale: 0.96;
-  --modal-scale-close: 0.96;
-  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Transitions.dev Motion Token Scale (transitions-polish) */
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --scale-large: 0.96;
+
+  --modal-open-dur: var(--duration-fast);
+  --modal-close-dur: var(--duration-quick);
+  --modal-scale: var(--scale-large);
+  --modal-scale-close: var(--scale-large);
+  --modal-ease: var(--ease-smooth-out);
 }
 
 @layer base {
@@ -119,7 +124,6 @@
   transition:
     transform var(--modal-open-dur) var(--modal-ease),
     opacity var(--modal-open-dur) var(--modal-ease);
-  will-change: transform, opacity;
 }
 
 .t-modal.is-open {

@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   clearCachedClientActor,
@@ -56,7 +56,23 @@ function AuthenticatedAppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const isNavigating = useRouterState({ select: (state) => state.isLoading });
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileOpen]);
 
   const canManageCommittee = hasPermission(actor.role, "committee:read");
   const canViewAuditLogs = hasPermission(actor.role, "audit:read");
@@ -119,7 +135,16 @@ function AuthenticatedAppLayout() {
   }
 
   return (
-    <div className="relative flex min-h-dvh bg-background text-foreground">
+    <div
+      data-hydrated={hydrated ? "true" : "false"}
+      className="relative flex min-h-dvh bg-background text-foreground"
+    >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3.5 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Lewati ke konten utama
+      </a>
       {isNavigating ? (
         <div
           aria-hidden="true"
@@ -132,7 +157,7 @@ function AuthenticatedAppLayout() {
       <aside
         aria-label="Navigasi utama"
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-card transition-[width] duration-200 lg:flex print:hidden",
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-card transition-[width] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none lg:flex print:hidden",
           sidebarCollapsed ? "w-[4.5rem]" : "w-64",
         )}
       >
@@ -231,6 +256,8 @@ function AuthenticatedAppLayout() {
             className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
           />
           <aside
+            role="dialog"
+            aria-modal="true"
             aria-label="Menu navigasi mobile"
             className="relative z-10 flex h-dvh w-72 max-w-[85vw] flex-col overscroll-contain border-e border-border bg-card shadow-xl"
           >
@@ -314,7 +341,11 @@ function AuthenticatedAppLayout() {
           </span>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:py-8"
+        >
           <Outlet />
         </main>
       </div>

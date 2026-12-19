@@ -11,6 +11,12 @@ import type { SessionHistoryResult } from "@/modules/reports/types";
 
 const DISPLAY_PAGE_SIZE = 15;
 
+function formatDateDmy(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}-${parts[1]}-${parts[0]}`;
+}
+
 export const Route = createFileRoute("/_app/history")({
   loader: async () =>
     getSessionHistoryFn({
@@ -253,7 +259,7 @@ function SessionHistoryPage() {
                   <tr key={item.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium text-foreground">{item.sessionName}</td>
                     <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                      <div>{item.sessionDate}</div>
+                      <div>{formatDateDmy(item.sessionDate)}</div>
                       <div className="text-xs">
                         {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)} WIB
                       </div>

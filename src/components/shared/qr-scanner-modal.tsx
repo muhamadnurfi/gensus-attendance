@@ -35,6 +35,8 @@ export function QrScannerModal({
   const rafRef = useRef<number | null>(null);
   const lastScannedRef = useRef<{ token: string; at: number } | null>(null);
   const inFlightRef = useRef(false);
+  const onRecordedRef = useRef(onRecorded);
+  onRecordedRef.current = onRecorded;
 
   const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "error">("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function QrScannerModal({
           detail: "Berhasil dicatat sebagai Present.",
         });
         setManualToken("");
-        await onRecorded(result.data);
+        await onRecordedRef.current(result.data);
       } catch {
         setFeedback({
           tone: "error",
@@ -100,7 +102,7 @@ export function QrScannerModal({
         setIsSubmitting(false);
       }
     },
-    [sessionId, onRecorded],
+    [sessionId],
   );
 
   const startCamera = useCallback(async () => {

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface ModalProps {
@@ -14,19 +14,30 @@ export interface ModalProps {
 export function Modal({ open, onClose, title, description, children, className }: ModalProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(open);
   const [phase, setPhase] = useState<"opening" | "open" | "closing">(open ? "open" : "closing");
 
   useEffect(() => {
     if (open) {
+      previousFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setMounted(true);
-      const frame = requestAnimationFrame(() => setPhase("open"));
+      const frame = requestAnimationFrame(() => {
+        setPhase("open");
+        dialogRef.current?.focus();
+      });
       return () => cancelAnimationFrame(frame);
     }
 
     if (mounted) {
       setPhase("closing");
-      const timer = setTimeout(() => setMounted(false), 160);
+      const timer = setTimeout(() => {
+        setMounted(false);
+        previousFocusRef.current?.focus();
+        previousFocusRef.current = null;
+      }, 160);
       return () => clearTimeout(timer);
     }
   }, [open, mounted]);
@@ -63,12 +74,14 @@ export function Modal({ open, onClose, title, description, children, className }
         className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
       />
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "t-modal relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 shadow-xl",
+          "t-modal relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 shadow-xl focus:outline-none",
           stateClass,
           className,
         )}
