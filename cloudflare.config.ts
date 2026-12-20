@@ -5,7 +5,8 @@ const DEV_HYPERDRIVE_ID = "d8897012e4734c35a821d3401a8390d2";
 
 export default defineConfig(({ mode }) => {
   const isProd = mode === "production";
-  const localEnv = loadEnv(mode ?? "development", process.cwd(), "");
+  const isLocalDevServer = process.argv.includes("dev");
+  const localEnv = isLocalDevServer ? loadEnv(mode ?? "development", process.cwd(), "") : {};
   const localConnectionString =
     process.env.DATABASE_URL || localEnv.DATABASE_URL || "postgresql://localhost:5432/gensus_dev";
 
@@ -27,9 +28,7 @@ export default defineConfig(({ mode }) => {
           ? {
               HYPERDRIVE: bindings.hyperdrive({
                 id: DEV_HYPERDRIVE_ID,
-                dev: {
-                  connectionString: localConnectionString,
-                },
+                ...(isLocalDevServer ? { dev: { connectionString: localConnectionString } } : {}),
               }),
             }
           : {}),
