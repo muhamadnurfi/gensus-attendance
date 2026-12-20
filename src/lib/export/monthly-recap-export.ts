@@ -126,7 +126,7 @@ export async function exportMonthlyRecapPdf(recap: MonthlyRecapResult): Promise<
     head,
     body,
     styles: { fontSize: 8, cellPadding: 4 },
-    headStyles: { fillColor: [16, 118, 86], textColor: 255 },
+    headStyles: { fillColor: [31, 122, 128], textColor: 255 },
     margin: { left: 40, right: 40 },
   });
 

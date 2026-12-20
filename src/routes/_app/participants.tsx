@@ -11,6 +11,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FeedbackBanner } from "@/components/shared/feedback-banner";
+import { PageHeader } from "@/components/shared/page-header";
 import { QrCard } from "@/components/shared/qr-card";
 import {
   ActiveStatusBadge,
@@ -23,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import type { ParticipantStatus } from "@/lib/db/schema";
+import { formatDateDdMmYyyy } from "@/lib/format-date";
 import {
   createParticipantFn,
   deleteParticipantFn,
@@ -280,26 +284,38 @@ function ParticipantsPage() {
     }
   }
 
-  async function handleDelete(record: ParticipantRecord) {
-    const confirmed = window.confirm(
-      `Hapus Participant ${record.participantId} (${record.fullName})? Hanya berhasil jika belum memiliki riwayat Session.`,
-    );
-    if (!confirmed) return;
+  // Delete confirmation dialog state (replaces native window.confirm)
+  const [deleteTarget, setDeleteTarget] = useState<ParticipantRecord | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-    const result = await deleteParticipantFn({ data: record.id });
-    if (!result.ok) {
-      setFeedback({ tone: "error", message: result.message });
-      return;
+  async function confirmDeleteParticipant() {
+    if (!deleteTarget || isDeleting) return;
+    const record = deleteTarget;
+    setIsDeleting(true);
+    try {
+      const result = await deleteParticipantFn({ data: record.id });
+      if (!result.ok) {
+        setDeleteTarget(null);
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      setDeleteTarget(null);
+      setData((prev) => ({
+        ...prev,
+        total: Math.max(0, prev.total - 1),
+        items: prev.items.filter((item) => item.id !== record.id),
+      }));
+      setFeedback({
+        tone: "success",
+        message: `Participant ${record.fullName} dihapus.`,
+      });
+    } finally {
+      setIsDeleting(false);
     }
-    setData((prev) => ({
-      ...prev,
-      total: Math.max(0, prev.total - 1),
-      items: prev.items.filter((item) => item.id !== record.id),
-    }));
-    setFeedback({
-      tone: "success",
-      message: `Participant ${record.fullName} dihapus.`,
-    });
+  }
+
+  function handleDelete(record: ParticipantRecord) {
+    setDeleteTarget(record);
   }
 
   async function openDetailModal(id: string) {
@@ -346,32 +362,25 @@ function ParticipantsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Participants</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Master data peserta pengajian GENSUS. Participant tidak memiliki akun login.
-          </p>
-        </div>
-        {canManage ? (
-          <Button onClick={openCreateModal}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Tambah Participant</span>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Participants"
+        description="Master data peserta pengajian GENSUS. Participant tidak memiliki akun login."
+        actions={
+          canManage ? (
+            <Button onClick={openCreateModal}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Tambah Participant</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {feedback ? (
-        <div
-          role={feedback.tone === "error" ? "alert" : "status"}
-          className={
-            feedback.tone === "error"
-              ? "flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-              : "flex items-center gap-2 rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
-          }
-        >
-          <span>{feedback.message}</span>
-        </div>
+        <FeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       ) : null}
 
       {/* Search & Filters */}
@@ -755,7 +764,7 @@ function ParticipantsPage() {
                       <div className="min-w-0">
                         <p className="font-medium text-foreground">{entry.sessionName}</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {entry.sessionDate} · {entry.startTime.slice(0, 5)}–
+                          {formatDateDdMmYyyy(entry.sessionDate)} · {entry.startTime.slice(0, 5)}–
                           {entry.endTime.slice(0, 5)}
                         </p>
                       </div>
@@ -773,6 +782,23 @@ function ParticipantsPage() {
           </div>
         ) : null}
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!isDeleting) setDeleteTarget(null);
+        }}
+        onConfirm={confirmDeleteParticipant}
+        title="Hapus Participant"
+        description={
+          deleteTarget
+            ? `Hapus permanen Participant ${deleteTarget.participantId} (${deleteTarget.fullName})? Hanya berhasil jika belum memiliki riwayat Session dan tindakan ini dicatat pada Audit Log.`
+            : ""
+        }
+        confirmLabel="Hapus Participant"
+        tone="destructive"
+        isPending={isDeleting}
+      />
     </div>
   );
 }

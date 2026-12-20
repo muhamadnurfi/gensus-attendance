@@ -5,6 +5,14 @@
     "Lexend Deca", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
 
+  /* GENSUS Brand Tokens (DESIGN.md Section 3.2) */
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-mid: var(--brand-mid);
+  --color-brand-strong: var(--brand-strong);
+
+  /* Semantic Surface & Text Tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -23,7 +31,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Semantic Status Tokens (better-colors: distinct hues >= 15deg apart, paired with labels/icons) */
+  /* Semantic Status Tokens (DESIGN.md Section 3.2 & 8 — verified WCAG AA >= 4.5:1) */
   --color-status-positive-bg: var(--status-positive-bg);
   --color-status-positive-fg: var(--status-positive-fg);
   --color-status-warning-bg: var(--status-warning-bg);
@@ -42,42 +50,52 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.18 0.02 256);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 256);
-  --primary: oklch(0.45 0.13 163);
-  --primary-foreground: oklch(0.99 0.005 163);
-  --secondary: oklch(0.95 0.008 247);
-  --secondary-foreground: oklch(0.24 0.02 256);
-  --muted: oklch(0.955 0.006 247);
-  --muted-foreground: oklch(0.47 0.02 256);
-  --accent: oklch(0.94 0.025 163);
-  --accent-foreground: oklch(0.28 0.09 163);
-  --destructive: oklch(0.55 0.21 27);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.9 0.009 247);
-  --input: oklch(0.84 0.012 247);
-  --ring: oklch(0.45 0.13 163);
-  --radius: 0.5rem;
+  /* GENSUS Soft-Cyan Brand Identity (DESIGN.md Section 3.2) */
+  --brand: #71c9ce;
+  --brand-soft: #e3fdfd;
+  --brand-tint: #cbf1f5;
+  --brand-mid: #a6e3e9;
+  --brand-strong: #399fa5;
 
-  /* Semantic Status Colors (measured high contrast >= 4.5:1) */
-  --status-positive-bg: oklch(0.94 0.04 155);
-  --status-positive-fg: oklch(0.32 0.1 155);
-  --status-warning-bg: oklch(0.95 0.06 85);
-  --status-warning-fg: oklch(0.38 0.11 72);
-  --status-info-bg: oklch(0.94 0.04 245);
-  --status-info-fg: oklch(0.35 0.12 250);
-  --status-danger-bg: oklch(0.95 0.04 25);
-  --status-danger-fg: oklch(0.42 0.17 25);
-  --status-neutral-bg: oklch(0.94 0.006 250);
-  --status-neutral-fg: oklch(0.38 0.018 250);
+  /* Surfaces & Text (DESIGN.md Section 3.2) */
+  --background: #f5fcfc;
+  --foreground: #243b3d;
+  --card: #ffffff;
+  --card-foreground: #243b3d;
 
-  /* Transitions.dev Motion Token Scale (transitions-polish) */
-  --duration-quick: 150ms;
-  --duration-fast: 250ms;
+  /* Primary interactive controls use deep cyan (#1f7a80) for WCAG AA >= 5.0:1 white text contrast */
+  --primary: #1f7a80;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f6f7;
+  --secondary-foreground: #243b3d;
+  --muted: #eef7f7;
+  --muted-foreground: #586c6f;
+  --accent: #e3fdfd;
+  --accent-foreground: #1b656a;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #dce9ea;
+  --input: #cfe1e3;
+  --ring: #399fa5;
+  --radius: 0.625rem;
+
+  /* Semantic Status Colors (DESIGN.md Section 3.2 & 8 — WCAG AA >= 4.5:1) */
+  --status-positive-bg: #e7f6ee;
+  --status-positive-fg: #18794e;
+  --status-warning-bg: #fef4e2;
+  --status-warning-fg: #9a5707;
+  --status-info-bg: #eaf2fd;
+  --status-info-fg: #245ca6;
+  --status-danger-bg: #fdeceb;
+  --status-danger-fg: #b42318;
+  --status-neutral-bg: #edf4f4;
+  --status-neutral-fg: #4b5f62;
+
+  /* Transitions.dev Motion Token Scale (DESIGN.md Section 13: 120-200ms subtle transitions) */
+  --duration-quick: 140ms;
+  --duration-fast: 180ms;
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --scale-large: 0.96;
+  --scale-large: 0.97;
 
   --modal-open-dur: var(--duration-fast);
   --modal-close-dur: var(--duration-quick);

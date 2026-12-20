@@ -1,21 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Eye, History, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { formatDateDdMmYyyy } from "@/lib/format-date";
 import { getSessionHistoryFn } from "@/lib/server/reports.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
 import type { SessionHistoryResult } from "@/modules/reports/types";
 
 const DISPLAY_PAGE_SIZE = 15;
-
-function formatDateDmy(isoDate: string): string {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
-}
 
 export const Route = createFileRoute("/_app/history")({
   loader: async () =>
@@ -127,20 +123,18 @@ function SessionHistoryPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Session History</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Riwayat seluruh Session yang telah berstatus Selesai beserta ringkasan kehadirannya.
-          </p>
-        </div>
-        <Link to="/recap">
-          <Button variant="outline">
-            <History className="h-4 w-4" aria-hidden="true" />
-            <span>Buka Monthly Recap</span>
-          </Button>
-        </Link>
-      </div>
+      <PageHeader
+        title="Session History"
+        description="Riwayat seluruh Session yang telah berstatus Selesai beserta ringkasan kehadirannya."
+        actions={
+          <Link to="/recap">
+            <Button variant="outline">
+              <History className="h-4 w-4" aria-hidden="true" />
+              <span>Buka Monthly Recap</span>
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Filters (PRD 14.3) */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
@@ -259,7 +253,7 @@ function SessionHistoryPage() {
                   <tr key={item.id} className="hover:bg-muted/30">
                     <td className="px-4 py-3 font-medium text-foreground">{item.sessionName}</td>
                     <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                      <div>{formatDateDmy(item.sessionDate)}</div>
+                      <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
                       <div className="text-xs">
                         {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)} WIB
                       </div>

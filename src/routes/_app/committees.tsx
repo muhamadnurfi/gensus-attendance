@@ -1,6 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AlertCircle, Edit3, KeyRound, Loader2, Plus, Power, Search } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { FeedbackBanner } from "@/components/shared/feedback-banner";
+import { PageHeader } from "@/components/shared/page-header";
 import { ActiveStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -200,32 +202,23 @@ function CommitteesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Committee Management
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kelola akun Admin dan Panitia, status aktif/nonaktif, dan reset kredensial.
-          </p>
-        </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          <span>Tambah Committee</span>
-        </Button>
-      </div>
+      <PageHeader
+        title="Committee Management"
+        description="Kelola akun Admin dan Panitia, status aktif/nonaktif, dan reset kredensial."
+        actions={
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            <span>Tambah Committee</span>
+          </Button>
+        }
+      />
 
       {feedback ? (
-        <div
-          role={feedback.tone === "error" ? "alert" : "status"}
-          className={
-            feedback.tone === "error"
-              ? "rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-              : "rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
-          }
-        >
-          {feedback.message}
-        </div>
+        <FeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       ) : null}
 
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">

@@ -1,6 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { Eye, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FeedbackBanner } from "@/components/shared/feedback-banner";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -296,33 +298,32 @@ function AuditLogPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Audit Log</h1>
-            <Badge tone="neutral">
-              <Lock className="h-3 w-3" aria-hidden="true" />
-              <span>Append-only · Read-only</span>
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Rekam jejak permanen seluruh aktivitas penting sistem untuk akuntabilitas dan audit
-            Admin.
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          disabled={isLoading}
-          onClick={() => {
-            setPage(1);
-            void reloadFromServer(1, true);
-          }}
-        >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-          <span>Muat Ulang</span>
-        </Button>
-      </div>
+      <PageHeader
+        title="Audit Log"
+        titleBadge={
+          <Badge tone="neutral">
+            <Lock className="h-3 w-3" aria-hidden="true" />
+            <span>Append-only · Read-only</span>
+          </Badge>
+        }
+        description="Rekam jejak permanen seluruh aktivitas penting sistem untuk akuntabilitas dan audit Admin."
+        actions={
+          <Button
+            variant="outline"
+            disabled={isLoading}
+            onClick={() => {
+              setPage(1);
+              void reloadFromServer(1, true);
+            }}
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            <span>Muat Ulang</span>
+          </Button>
+        }
+      />
 
       {/* Filters (PRD 16.5) */}
       <section
@@ -429,12 +430,11 @@ function AuditLogPage() {
       </section>
 
       {errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-status-danger-fg/20 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-fg"
-        >
-          {errorMessage}
-        </div>
+        <FeedbackBanner
+          tone="error"
+          message={errorMessage}
+          onDismiss={() => setErrorMessage(null)}
+        />
       ) : null}
 
       {/* Read-Only Audit Log Table (PRD 16.5) */}

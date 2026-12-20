@@ -174,12 +174,16 @@ function AuthenticatedAppLayout() {
             aria-label={sidebarCollapsed ? "GENSUS Dashboard" : undefined}
             title={sidebarCollapsed ? "GENSUS" : undefined}
             className={cn(
-              "flex min-w-0 items-center font-semibold tracking-tight text-foreground rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              sidebarCollapsed ? "h-9 w-9 justify-center hover:bg-muted" : "gap-2.5",
+              "flex min-w-0 items-center font-semibold tracking-tight text-foreground rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              sidebarCollapsed ? "h-9 w-9 justify-center hover:bg-brand-soft" : "gap-2.5",
             )}
           >
-            <ShieldCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            {!sidebarCollapsed ? <span className="truncate">GENSUS</span> : null}
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-primary ring-1 ring-inset ring-brand-mid/70">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            </span>
+            {!sidebarCollapsed ? (
+              <span className="truncate text-[15px] font-semibold">GENSUS</span>
+            ) : null}
           </Link>
           <button
             type="button"
@@ -204,7 +208,8 @@ function AuthenticatedAppLayout() {
                 key={item.to}
                 to={item.to}
                 activeProps={{
-                  className: "bg-accent text-accent-foreground font-medium",
+                  className:
+                    "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80",
                 }}
                 inactiveProps={{
                   className: "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -224,7 +229,7 @@ function AuthenticatedAppLayout() {
 
         <div className="border-t border-border p-3">
           {!sidebarCollapsed ? (
-            <div className="mb-3 rounded-lg bg-muted/60 px-3 py-2">
+            <div className="mb-3 rounded-lg border border-border/80 bg-brand-soft/50 px-3 py-2">
               <p className="truncate text-sm font-medium text-foreground">{actor.fullName}</p>
               <p className="truncate text-xs capitalize text-muted-foreground">
                 {actor.role} · {actor.email}
@@ -285,7 +290,8 @@ function AuthenticatedAppLayout() {
                     to={item.to}
                     onClick={() => setMobileOpen(false)}
                     activeProps={{
-                      className: "bg-accent text-accent-foreground font-medium",
+                      className:
+                        "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80",
                     }}
                     inactiveProps={{
                       className: "text-muted-foreground hover:bg-muted hover:text-foreground",

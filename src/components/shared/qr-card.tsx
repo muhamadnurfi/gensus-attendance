@@ -68,13 +68,13 @@ export function QrCard({
   <meta charset="utf-8" />
   <title>Kartu QR — ${safeId}</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; padding: 24px; margin: 0; color: #0f172a; }
-    .card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; width: 280px; }
-    .brand { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #047857; font-weight: 700; }
+    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; padding: 24px; margin: 0; color: #243b3d; }
+    .card { border: 1px solid #dce9ea; border-radius: 12px; padding: 24px; text-align: center; width: 280px; }
+    .brand { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #1f7a80; font-weight: 700; }
     .name { font-size: 18px; font-weight: 700; margin: 10px 0 4px; }
-    .meta { font-size: 13px; color: #475569; margin: 0 0 16px; }
+    .meta { font-size: 13px; color: #586c6f; margin: 0 0 16px; }
     img { width: 220px; height: 220px; display: block; margin: 0 auto 12px; }
-    .id { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 600; background: #f1f5f9; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+    .id { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 600; background: #e3fdfd; color: #1b656a; padding: 4px 10px; border-radius: 6px; display: inline-block; }
   </style>
 </head>
 <body>

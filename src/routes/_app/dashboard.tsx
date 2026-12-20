@@ -11,12 +11,14 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   AttendanceStatusBadge,
   SessionStatusBadge,
   StayedUntilEndBadge,
 } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
+import { formatDateDdMmYyyy } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import { getDashboardDataFn, type RoleDashboardPayload } from "@/lib/server/dashboard.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
@@ -61,28 +63,41 @@ function MetricCard({
   value,
   hint,
   icon: Icon,
+  to,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   icon: typeof Users;
+  to?: "/participants" | "/committees" | "/sessions" | "/recap";
 }) {
-  return (
-    <div className="rounded-xl border border-border bg-card p-5 shadow-2xs">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">{label}</p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
-            {value}
-          </p>
-          {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
-        </div>
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </div>
+  const cardBody = (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-muted-foreground">{label}</p>
+        <p className="mt-2 text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+          {value}
+        </p>
+        {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      </div>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-primary ring-1 ring-inset ring-brand-mid/60">
+        <Icon className="h-4 w-4" aria-hidden="true" />
       </div>
     </div>
   );
+
+  if (to) {
+    return (
+      <Link
+        to={to}
+        className="block rounded-xl border border-border bg-card p-5 shadow-2xs transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {cardBody}
+      </Link>
+    );
+  }
+
+  return <div className="rounded-xl border border-border bg-card p-5 shadow-2xs">{cardBody}</div>;
 }
 
 function SessionHighlightCard({
@@ -107,8 +122,8 @@ function SessionHighlightCard({
           <div className="mt-3 space-y-1.5">
             <h3 className="text-base font-semibold text-foreground">{session.sessionName}</h3>
             <p className="text-sm text-muted-foreground tabular-nums">
-              {session.sessionDate} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}{" "}
-              WIB
+              {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
+              {session.endTime.slice(0, 5)} WIB
             </p>
             <p className="text-xs text-muted-foreground tabular-nums">
               Present {session.present}/{session.totalParticipants} (
@@ -138,52 +153,50 @@ function SessionHighlightCard({
 
 function AdminDashboardView({ actorName, data }: { actorName: string; data: AdminDashboardData }) {
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Dashboard Admin
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-            Ringkasan Kehadiran GENSUS
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Masuk sebagai {actorName}. Data dihitung langsung dari PostgreSQL.
-          </p>
-        </div>
-        <Link to="/sessions">
-          <Button>
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            <span>Kelola Session</span>
-          </Button>
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Dashboard Admin"
+        title="Ringkasan Kehadiran GENSUS"
+        description={`Masuk sebagai ${actorName}. Data dihitung langsung dari PostgreSQL.`}
+        actions={
+          <Link to="/sessions">
+            <Button>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              <span>Kelola Session</span>
+            </Button>
+          </Link>
+        }
+      />
 
-      {/* Primary Totals */}
+      {/* Primary Totals (DESIGN.md 7.1 — actionable links to underlying records) */}
       <section aria-label="Statistik utama" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           label="Total Participant"
           value={data.totals.participants}
           hint={`${data.totals.activeParticipants} Participant aktif`}
           icon={Users}
+          to="/participants"
         />
         <MetricCard
           label="Total Committee"
           value={data.totals.committees}
           hint="Petugas Panitia terdaftar"
           icon={UserCog}
+          to="/committees"
         />
         <MetricCard
           label="Total Session"
           value={data.totals.sessions}
           hint={`${data.currentPeriod.completedSessions} selesai bulan ${data.currentPeriod.monthLabel}`}
           icon={CalendarDays}
+          to="/sessions"
         />
         <MetricCard
           label={`Attendance Rate (${data.currentPeriod.monthLabel})`}
           value={formatAttendanceRate(data.currentPeriod.attendanceRate)}
           hint={`Present ${data.currentPeriod.present} · Sick ${data.currentPeriod.sick} · Excused ${data.currentPeriod.excused} · Absent ${data.currentPeriod.absent}`}
           icon={CheckCircle2}
+          to="/recap"
         />
       </section>
 
@@ -224,10 +237,10 @@ function AdminDashboardView({ actorName, data }: { actorName: string; data: Admi
                   <span className="text-xs font-medium text-foreground tabular-nums">
                     {formatAttendanceRate(point.attendanceRate)}
                   </span>
-                  <div className="flex h-36 w-full max-w-12 items-end rounded-md bg-muted/70 p-1">
+                  <div className="flex h-36 w-full max-w-12 items-end rounded-md bg-muted/80 p-1">
                     <div
                       role="img"
-                      className="w-full rounded-sm bg-primary transition-all"
+                      className="w-full rounded-sm bg-brand-strong transition-colors hover:bg-primary"
                       style={{
                         height: `${Math.max(heightPercent, point.completedSessions > 0 ? 6 : 0)}%`,
                       }}
@@ -283,26 +296,20 @@ function PanitiaDashboardView({
   const session = data.activeSession;
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-            Dashboard Panitia
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-            Halo, {actorName}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pantau Session berlangsung dan akses cepat operasional absensi.
-          </p>
-        </div>
-        <Link to="/sessions">
-          <Button>
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            <span>Buka Daftar Session</span>
-          </Button>
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Dashboard Panitia"
+        title={`Halo, ${actorName}`}
+        description="Pantau Session berlangsung dan akses cepat operasional absensi."
+        actions={
+          <Link to="/sessions">
+            <Button>
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              <span>Buka Daftar Session</span>
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Active Session Panel */}
       <section className="rounded-xl border border-border bg-card p-6 shadow-2xs">
@@ -320,7 +327,7 @@ function PanitiaDashboardView({
                   {session.sessionName}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                  {session.sessionDate} · {session.startTime.slice(0, 5)}–
+                  {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
                   {session.endTime.slice(0, 5)} WIB
                 </p>
               </>
@@ -331,7 +338,7 @@ function PanitiaDashboardView({
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {data.upcomingSession
-                    ? `Session terjadwal berikutnya: ${data.upcomingSession.sessionName} (${data.upcomingSession.sessionDate}).`
+                    ? `Session terjadwal berikutnya: ${data.upcomingSession.sessionName} (${formatDateDdMmYyyy(data.upcomingSession.sessionDate)}).`
                     : "Buat atau mulai Session dari halaman Sessions untuk memulai absensi."}
                 </p>
               </>
@@ -397,7 +404,7 @@ function PanitiaDashboardView({
               to="/sessions/$sessionId"
               params={{ sessionId: session.id }}
               search={{ tab: "attendance", scan: "1" }}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <QrCode className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -408,7 +415,7 @@ function PanitiaDashboardView({
           ) : (
             <Link
               to="/sessions"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <QrCode className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -422,7 +429,7 @@ function PanitiaDashboardView({
               to="/sessions/$sessionId"
               params={{ sessionId: session.id }}
               search={{ tab: "attendance" }}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <UserCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -433,7 +440,7 @@ function PanitiaDashboardView({
           ) : (
             <Link
               to="/sessions"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <UserCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -457,7 +464,7 @@ function PanitiaDashboardView({
               to="/sessions/$sessionId"
               params={{ sessionId: session.id }}
               search={{ tab: "rollcall" }}
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <ClipboardCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">
@@ -468,7 +475,7 @@ function PanitiaDashboardView({
           ) : (
             <Link
               to="/sessions"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+              className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand hover:bg-brand-soft/40"
             >
               <ClipboardCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
               <div className="min-w-0">

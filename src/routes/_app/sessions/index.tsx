@@ -7,10 +7,14 @@ import {
   Loader2,
   Play,
   Plus,
+  RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FeedbackBanner } from "@/components/shared/feedback-banner";
+import { PageHeader } from "@/components/shared/page-header";
 import { SessionStatusBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +23,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import type { SessionStatus } from "@/lib/db/schema";
+import { formatDateDdMmYyyy } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   createSessionFn,
@@ -42,14 +47,6 @@ function todayIsoDate(): string {
     day: "2-digit",
     timeZone: "Asia/Jakarta",
   }).format(new Date());
-}
-
-function formatDateDdMmYyyy(isoDate: string): string {
-  const parts = isoDate.split("-");
-  if (parts.length !== 3) {
-    return isoDate;
-  }
-  return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
 function SessionsListPage() {
@@ -174,94 +171,110 @@ function SessionsListPage() {
     }
   }
 
-  async function handleTransition(item: SessionListItem, nextStatus: SessionStatus) {
-    if (nextStatus === "cancelled") {
-      const ok = window.confirm(
-        `Batalkan Session "${item.sessionName}"? Session yang dibatalkan tidak dihitung dalam Monthly Recap.`,
-      );
-      if (!ok) return;
-    } else if (nextStatus === "completed") {
-      const ok = window.confirm(
-        `Selesaikan Session "${item.sessionName}"? Setelah selesai, attendance terkunci bagi Panitia.`,
-      );
-      if (!ok) return;
-    }
+  const [pendingAction, setPendingAction] = useState<
+    | { kind: "transition"; item: SessionListItem; nextStatus: SessionStatus }
+    | { kind: "delete"; item: SessionListItem }
+    | null
+  >(null);
+  const [isActionPending, setIsActionPending] = useState(false);
 
-    const result = await transitionSessionStatusFn({
-      data: { id: item.id, nextStatus },
-    });
-    if (!result.ok) {
-      setFeedback({ tone: "error", message: result.message });
-      return;
+  async function executeTransition(item: SessionListItem, nextStatus: SessionStatus) {
+    setIsActionPending(true);
+    try {
+      const result = await transitionSessionStatusFn({
+        data: { id: item.id, nextStatus },
+      });
+      if (!result.ok) {
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((row) => (row.id === item.id ? result.data : row)),
+      }));
+      setFeedback({
+        tone: "success",
+        message: `Status Session "${item.sessionName}" diperbarui.`,
+      });
+    } finally {
+      setIsActionPending(false);
     }
-    setData((prev) => ({
-      ...prev,
-      items: prev.items.map((row) => (row.id === item.id ? result.data : row)),
-    }));
-    setFeedback({
-      tone: "success",
-      message: `Status Session "${item.sessionName}" diperbarui.`,
-    });
   }
 
-  async function handleDelete(item: SessionListItem) {
-    const ok = window.confirm(
-      `Hapus permanen Session "${item.sessionName}"? Tindakan ini tercatat dalam Audit Log.`,
-    );
-    if (!ok) return;
+  async function executeDelete(item: SessionListItem) {
+    setIsActionPending(true);
+    try {
+      const result = await deleteSessionFn({ data: item.id });
+      if (!result.ok) {
+        setFeedback({ tone: "error", message: result.message });
+        return;
+      }
+      setData((prev) => ({
+        ...prev,
+        total: Math.max(0, prev.total - 1),
+        items: prev.items.filter((row) => row.id !== item.id),
+      }));
+      setFeedback({
+        tone: "success",
+        message: `Session "${item.sessionName}" dihapus.`,
+      });
+    } finally {
+      setIsActionPending(false);
+    }
+  }
 
-    const result = await deleteSessionFn({ data: item.id });
-    if (!result.ok) {
-      setFeedback({ tone: "error", message: result.message });
+  function handleTransition(item: SessionListItem, nextStatus: SessionStatus) {
+    if (nextStatus === "cancelled" || nextStatus === "completed") {
+      setPendingAction({ kind: "transition", item, nextStatus });
       return;
     }
-    setData((prev) => ({
-      ...prev,
-      total: Math.max(0, prev.total - 1),
-      items: prev.items.filter((row) => row.id !== item.id),
-    }));
-    setFeedback({
-      tone: "success",
-      message: `Session "${item.sessionName}" dihapus.`,
-    });
+    void executeTransition(item, nextStatus);
   }
+
+  function handleDelete(item: SessionListItem) {
+    setPendingAction({ kind: "delete", item });
+  }
+
+  async function handleConfirmPendingAction() {
+    if (!pendingAction) return;
+    const action = pendingAction;
+    if (action.kind === "transition") {
+      await executeTransition(action.item, action.nextStatus);
+    } else {
+      await executeDelete(action.item);
+    }
+    setPendingAction(null);
+  }
+
+  const hasFilters = Boolean(search || statusFilter);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Session Management
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kelola jadwal dan lifecycle kegiatan pengajian (Terjadwal → Berlangsung → Selesai).
-          </p>
-        </div>
-        {canCreate ? (
-          <Button
-            onClick={() => {
-              setFormError(null);
-              setSessionDate(todayIsoDate());
-              setCreateOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Buat Session</span>
-          </Button>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Session Management"
+        description="Kelola jadwal dan lifecycle kegiatan pengajian (Terjadwal → Berlangsung → Selesai)."
+        actions={
+          canCreate ? (
+            <Button
+              onClick={() => {
+                setFormError(null);
+                setSessionDate(todayIsoDate());
+                setCreateOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Buat Session</span>
+            </Button>
+          ) : undefined
+        }
+      />
 
       {feedback ? (
-        <div
-          role={feedback.tone === "error" ? "alert" : "status"}
-          className={
-            feedback.tone === "error"
-              ? "rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-              : "rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
-          }
-        >
-          {feedback.message}
-        </div>
+        <FeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       ) : null}
 
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
@@ -291,6 +304,22 @@ function SessionsListPage() {
             <option value="cancelled">Dibatalkan</option>
           </Select>
         </div>
+        {hasFilters ? (
+          <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+            <span className="tabular-nums">Menampilkan {visibleItems.length} Session.</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("");
+              }}
+              className="inline-flex items-center gap-1 rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Reset Filter</span>
+            </button>
+          </div>
+        ) : null}
       </section>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
@@ -484,6 +513,44 @@ function SessionsListPage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        onClose={() => {
+          if (!isActionPending) setPendingAction(null);
+        }}
+        onConfirm={handleConfirmPendingAction}
+        title={
+          pendingAction?.kind === "delete"
+            ? "Hapus Session"
+            : pendingAction?.kind === "transition" && pendingAction.nextStatus === "cancelled"
+              ? "Batalkan Session"
+              : "Selesaikan Session"
+        }
+        description={
+          pendingAction?.kind === "delete"
+            ? `Hapus permanen Session "${pendingAction.item.sessionName}"? Tindakan ini tidak dapat dibatalkan dan tercatat dalam Audit Log.`
+            : pendingAction?.kind === "transition" && pendingAction.nextStatus === "cancelled"
+              ? `Batalkan Session "${pendingAction.item.sessionName}"? Session yang dibatalkan tidak dihitung dalam Monthly Recap.`
+              : pendingAction
+                ? `Selesaikan Session "${pendingAction.item.sessionName}"? Setelah selesai, pencatatan kehadiran terkunci bagi Panitia.`
+                : ""
+        }
+        confirmLabel={
+          pendingAction?.kind === "delete"
+            ? "Hapus Session"
+            : pendingAction?.kind === "transition" && pendingAction.nextStatus === "cancelled"
+              ? "Batalkan Session"
+              : "Selesaikan Session"
+        }
+        tone={
+          pendingAction?.kind === "delete" ||
+          (pendingAction?.kind === "transition" && pendingAction.nextStatus === "cancelled")
+            ? "destructive"
+            : "default"
+        }
+        isPending={isActionPending}
+      />
     </div>
   );
 }

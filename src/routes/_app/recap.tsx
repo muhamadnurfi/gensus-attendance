@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FileSpreadsheet, FileText, Loader2, Printer, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -193,52 +194,46 @@ function MonthlyRecapPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Monthly Recap — {recap.periodLabel}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Rekapitulasi kehadiran bulanan berdasarkan Session terlaksana (Session Dibatalkan &
-            belum selesai tidak dihitung).
-          </p>
-        </div>
-
-        {canExport ? (
-          <div className="flex flex-wrap gap-2 print:hidden">
-            <Button
-              variant="outline"
-              size="sm"
-              aria-disabled={exporting !== null ? "true" : undefined}
-              onClick={() => void handleExportExcel()}
-            >
-              {exporting === "excel" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>Export Excel</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              aria-disabled={exporting !== null ? "true" : undefined}
-              onClick={() => void handleExportPdf()}
-            >
-              {exporting === "pdf" ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <FileText className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>Export PDF</span>
-            </Button>
-            <Button variant="default" size="sm" onClick={() => window.print()}>
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              <span>Print</span>
-            </Button>
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        title={`Monthly Recap — ${recap.periodLabel}`}
+        description="Rekapitulasi kehadiran bulanan berdasarkan Session terlaksana (Session Dibatalkan & belum selesai tidak dihitung)."
+        actions={
+          canExport ? (
+            <div className="flex flex-wrap gap-2 print:hidden">
+              <Button
+                variant="outline"
+                size="sm"
+                aria-disabled={exporting !== null ? "true" : undefined}
+                onClick={() => void handleExportExcel()}
+              >
+                {exporting === "excel" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Export Excel</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-disabled={exporting !== null ? "true" : undefined}
+                onClick={() => void handleExportPdf()}
+              >
+                {exporting === "pdf" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>Export PDF</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>Print</span>
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Filters (PRD 15.3) */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs print:hidden">
@@ -351,7 +346,11 @@ function MonthlyRecapPage() {
         </div>
 
         {participantSearch || groupFilter || villageFilter || statusFilter ? (
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span className="tabular-nums">
+              Menampilkan {recap.rows.length} dari {baseRecap.rows.length} Participant pada periode{" "}
+              {recap.periodLabel} (export mengikuti filter aktif).
+            </span>
             <button
               type="button"
               onClick={() => {
@@ -360,10 +359,10 @@ function MonthlyRecapPage() {
                 setVillageFilter("");
                 setStatusFilter("");
               }}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 rounded font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Reset filter tambahan</span>
+              <span>Reset Filter</span>
             </button>
           </div>
         ) : null}

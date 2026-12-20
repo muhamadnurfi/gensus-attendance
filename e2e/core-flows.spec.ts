@@ -45,9 +45,11 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await row.getByRole("button", { name: `Nonaktifkan ${fullName}` }).click();
     await expect(row).toContainText("Nonaktif");
 
-    // Clean up temporary E2E participant (safe because it has no session history)
-    page.once("dialog", (dialog) => dialog.accept());
+    // Clean up temporary E2E participant (via accessible ConfirmDialog)
     await row.getByRole("button", { name: `Hapus ${fullName}` }).click();
+    const deleteParticipantDialog = page.getByRole("dialog", { name: "Hapus Participant" });
+    await expect(deleteParticipantDialog).toBeVisible();
+    await deleteParticipantDialog.getByRole("button", { name: "Hapus Participant" }).click();
     await expect(page.getByRole("status")).toContainText(`Participant ${fullName} dihapus.`);
 
     // 2. Committee page
@@ -135,16 +137,20 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await scannedItem.getByRole("button", { name: "Pulang Awal" }).click();
     await expect(scannedItem).toContainText("Pulang Awal");
 
-    // 6. Clean up temporary E2E session: Cancel -> Delete
-    page.once("dialog", (dialog) => dialog.accept());
+    // 6. Clean up temporary E2E session: Cancel -> Delete (via accessible ConfirmDialog)
     await page.getByRole("button", { name: "Batalkan" }).click();
+    const cancelSessionDialog = page.getByRole("dialog", { name: "Batalkan Session" });
+    await expect(cancelSessionDialog).toBeVisible();
+    await cancelSessionDialog.getByRole("button", { name: "Batalkan Session" }).click();
     await expect(page.getByRole("status")).toContainText("Status Session diperbarui");
 
     await gotoApp(page, "/sessions");
     const cancelledRow = page.locator("tbody tr", { hasText: sessionName });
     await expect(cancelledRow).toBeVisible();
-    page.once("dialog", (dialog) => dialog.accept());
     await cancelledRow.getByRole("button", { name: `Hapus ${sessionName}` }).click();
+    const deleteSessionDialog = page.getByRole("dialog", { name: "Hapus Session" });
+    await expect(deleteSessionDialog).toBeVisible();
+    await deleteSessionDialog.getByRole("button", { name: "Hapus Session" }).click();
     await expect(page.getByRole("status")).toContainText(`Session "${sessionName}" dihapus.`);
 
     await logout(page);

@@ -13,6 +13,8 @@ import {
   Users,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { QrScannerModal } from "@/components/shared/qr-scanner-modal";
 import {
   AttendanceStatusBadge,
@@ -24,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { AttendanceStatus, SessionStatus } from "@/lib/db/schema";
+import { formatDateDdMmYyyy } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   updateAttendanceStatusFn,
@@ -183,25 +186,10 @@ function SessionDetailPage() {
     }));
   }
 
-  async function handleTransition(nextStatus: SessionStatus) {
+  const [pendingTransition, setPendingTransition] = useState<SessionStatus | null>(null);
+
+  async function executeTransition(nextStatus: SessionStatus) {
     if (isTransitioning) return;
-
-    if (nextStatus === "cancelled") {
-      const ok = window.confirm(
-        `Batalkan Session "${detail.session.sessionName}"? Session dibatalkan tidak masuk Monthly Recap.`,
-      );
-      if (!ok) return;
-    } else if (nextStatus === "completed") {
-      const unconfirmedWarning =
-        counts.stayedUnconfirmed > 0
-          ? ` Masih ada ${counts.stayedUnconfirmed} Participant Present yang belum dikonfirmasi di Closing Roll Call.`
-          : "";
-      const ok = window.confirm(
-        `Selesaikan Session "${detail.session.sessionName}"?${unconfirmedWarning} Attendance akan terkunci bagi Panitia.`,
-      );
-      if (!ok) return;
-    }
-
     setIsTransitioning(true);
     try {
       const result = await transitionSessionStatusFn({
@@ -219,6 +207,15 @@ function SessionDetailPage() {
     } finally {
       setIsTransitioning(false);
     }
+  }
+
+  function handleTransition(nextStatus: SessionStatus) {
+    if (isTransitioning) return;
+    if (nextStatus === "cancelled" || nextStatus === "completed") {
+      setPendingTransition(nextStatus);
+      return;
+    }
+    void executeTransition(nextStatus);
   }
 
   async function handleStatusChange(
@@ -355,12 +352,6 @@ function SessionDetailPage() {
     });
   }
 
-  function formatDateDmy(isoDate: string): string {
-    const parts = isoDate.split("-");
-    if (parts.length !== 3) return isoDate;
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
-  }
-
   const { session } = detail;
 
   return (
@@ -410,7 +401,7 @@ function SessionDetailPage() {
               <SessionStatusBadge status={session.status} />
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
-              {formatDateDmy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
+              {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
               {session.endTime.slice(0, 5)} WIB · Dibuat oleh {session.createdByName}
             </p>
           </div>
@@ -508,16 +499,11 @@ function SessionDetailPage() {
       </section>
 
       {feedback ? (
-        <div
-          role={feedback.tone === "error" ? "alert" : "status"}
-          className={
-            feedback.tone === "error"
-              ? "rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-              : "rounded-lg border border-primary/25 bg-accent/70 px-4 py-3 text-sm text-accent-foreground"
-          }
-        >
-          {feedback.message}
-        </div>
+        <FeedbackBanner
+          tone={feedback.tone}
+          message={feedback.message}
+          onDismiss={() => setFeedback(null)}
+        />
       ) : null}
 
       {/* View Switcher Tabs */}
@@ -829,6 +815,28 @@ function SessionDetailPage() {
         sessionId={sessionId}
         sessionName={session.sessionName}
         onRecorded={handleQrRecorded}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingTransition)}
+        onClose={() => {
+          if (!isTransitioning) setPendingTransition(null);
+        }}
+        onConfirm={async () => {
+          if (!pendingTransition) return;
+          const next = pendingTransition;
+          await executeTransition(next);
+          setPendingTransition(null);
+        }}
+        title={pendingTransition === "cancelled" ? "Batalkan Session" : "Selesaikan Session"}
+        description={
+          pendingTransition === "cancelled"
+            ? `Batalkan Session "${session.sessionName}"? Session yang dibatalkan tidak dihitung dalam Monthly Recap.`
+            : `Selesaikan Session "${session.sessionName}"?${counts.stayedUnconfirmed > 0 ? ` Masih ada ${counts.stayedUnconfirmed} Participant Present yang belum dikonfirmasi di Closing Roll Call.` : ""} Pencatatan kehadiran akan terkunci bagi Panitia.`
+        }
+        confirmLabel={pendingTransition === "cancelled" ? "Batalkan Session" : "Selesaikan Session"}
+        tone={pendingTransition === "cancelled" ? "destructive" : "default"}
+        isPending={isTransitioning}
       />
     </div>
   );
