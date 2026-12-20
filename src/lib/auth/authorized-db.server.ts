@@ -1,6 +1,6 @@
 import { getRequestHeaders } from "@tanstack/react-start/server";
 import { createDb, type Database } from "@/lib/db";
-import { getProcessRuntimeEnv } from "@/lib/env";
+import { getServerRuntimeEnv } from "@/lib/env.server";
 import type { AppPermission, AuthenticatedActor } from "@/modules/auth-access/permissions";
 import { getAuthenticatedActor, requireAuthenticatedActor } from "@/modules/auth-access/server";
 
@@ -18,7 +18,7 @@ function toWebHeaders(raw: Headers | Record<string, string | undefined>): Header
 }
 
 export async function getCurrentActorFromRequest(): Promise<AuthenticatedActor | null> {
-  const env = getProcessRuntimeEnv();
+  const env = await getServerRuntimeEnv();
   if (!env.hyperdrive && !env.databaseUrl) {
     return null;
   }
@@ -36,7 +36,7 @@ export async function runWithAuthorizedDb<T>(
   requiredPermission: AppPermission | undefined,
   callback: (ctx: { db: Database; actor: AuthenticatedActor }) => Promise<T>,
 ): Promise<T> {
-  const env = getProcessRuntimeEnv();
+  const env = await getServerRuntimeEnv();
   const headers = toWebHeaders(getRequestHeaders());
   const conn = createDb(env);
   try {

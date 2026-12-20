@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import type { SessionStatus } from "@/lib/db/schema";
+import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   createSessionFn,
   deleteSessionFn,
@@ -88,13 +89,23 @@ function SessionsListPage() {
     const fresh = await listSessionsFn({
       data: {
         page: 1,
-        pageSize: 20,
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
+        pageSize: isCompleteDataset ? 100 : 20,
+        search: isCompleteDataset ? undefined : search.trim() || undefined,
+        status: isCompleteDataset ? undefined : statusFilter || undefined,
       },
     });
     setData(fresh);
-  }, [search, statusFilter]);
+    if (isCompleteDataset) {
+      setIsCompleteDataset(fresh.total <= fresh.items.length);
+    }
+  }, [isCompleteDataset, search, statusFilter]);
+
+  useLiveSync({
+    enabled: true,
+    intervalMs: 8_000,
+    paused: createOpen || isCreating,
+    onSync: reload,
+  });
 
   const isFirstFilterRun = useRef(true);
   const prevSearchRef = useRef(search);

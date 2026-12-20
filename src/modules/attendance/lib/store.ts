@@ -39,12 +39,31 @@ export async function recordQrAttendanceRepo(
   const { sessionId, qrToken } = parsed.data;
 
   return db.transaction(async (tx) => {
-    const [sessionRow] = await tx
-      .select()
-      .from(sessions)
-      .where(eq(sessions.id, sessionId))
-      .limit(1);
+    const [sessionRows, participantRows] = await Promise.all([
+      tx.select().from(sessions).where(eq(sessions.id, sessionId)).limit(1),
+      tx
+        .select({
+          participant: participants,
+          enrolledId: sessionParticipants.id,
+          attendanceRow: attendance,
+        })
+        .from(participants)
+        .leftJoin(
+          sessionParticipants,
+          and(
+            eq(sessionParticipants.sessionId, sessionId),
+            eq(sessionParticipants.participantId, participants.id),
+          ),
+        )
+        .leftJoin(
+          attendance,
+          and(eq(attendance.sessionId, sessionId), eq(attendance.participantId, participants.id)),
+        )
+        .where(eq(participants.qrToken, qrToken))
+        .limit(1),
+    ]);
 
+    const [sessionRow] = sessionRows;
     if (!sessionRow) {
       throw new NotFoundError("Session tidak ditemukan.");
     }
@@ -65,26 +84,7 @@ export async function recordQrAttendanceRepo(
       );
     }
 
-    const [participantJoined] = await tx
-      .select({
-        participant: participants,
-        enrolledId: sessionParticipants.id,
-        attendanceRow: attendance,
-      })
-      .from(participants)
-      .leftJoin(
-        sessionParticipants,
-        and(
-          eq(sessionParticipants.sessionId, sessionId),
-          eq(sessionParticipants.participantId, participants.id),
-        ),
-      )
-      .leftJoin(
-        attendance,
-        and(eq(attendance.sessionId, sessionId), eq(attendance.participantId, participants.id)),
-      )
-      .where(eq(participants.qrToken, qrToken))
-      .limit(1);
+    const [participantJoined] = participantRows;
 
     if (!participantJoined) {
       throw new InvalidQrCodeError("QR Code tidak valid atau token sudah diregenerasi.");

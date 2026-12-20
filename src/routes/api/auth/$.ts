@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createDb } from "@/lib/db";
-import { getProcessRuntimeEnv } from "@/lib/env";
+import { getServerRuntimeEnv } from "@/lib/env.server";
 import { createAuth } from "@/modules/auth-access/server";
 
 async function handleAuthRequest(request: Request): Promise<Response> {
-  const env = getProcessRuntimeEnv();
+  const env = await getServerRuntimeEnv();
   const conn = createDb(env);
   try {
     const auth = createAuth(conn.db, env);

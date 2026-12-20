@@ -10,13 +10,15 @@ import {
   UserCog,
   Users,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   AttendanceStatusBadge,
   SessionStatusBadge,
   StayedUntilEndBadge,
 } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
-import { getDashboardDataFn } from "@/lib/server/dashboard.functions";
+import { useLiveSync } from "@/lib/hooks/use-live-sync";
+import { getDashboardDataFn, type RoleDashboardPayload } from "@/lib/server/dashboard.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
 import type {
   AdminDashboardData,
@@ -30,8 +32,22 @@ export const Route = createFileRoute("/_app/dashboard")({
 });
 
 function DashboardPage() {
-  const payload = Route.useLoaderData();
+  const initialPayload = Route.useLoaderData();
   const { actor } = Route.useRouteContext();
+  const [payload, setPayload] = useState<RoleDashboardPayload>(initialPayload);
+
+  useEffect(() => {
+    setPayload(initialPayload);
+  }, [initialPayload]);
+
+  useLiveSync({
+    enabled: true,
+    intervalMs: 6_000,
+    onSync: async () => {
+      const fresh = await getDashboardDataFn();
+      setPayload(fresh);
+    },
+  });
 
   if (payload.role === "admin") {
     return <AdminDashboardView actorName={actor.fullName} data={payload.data} />;

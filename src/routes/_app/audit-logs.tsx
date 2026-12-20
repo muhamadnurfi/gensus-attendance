@@ -329,8 +329,8 @@ function AuditLogPage() {
         aria-label="Filter Audit Log"
         className="rounded-xl border border-border bg-card p-4 shadow-2xs"
       >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
-          <div className="space-y-1 md:col-span-2 xl:col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-2">
             <Label htmlFor="audit-search" className="text-xs text-muted-foreground">
               Cari Ringkasan, Aktor, atau Target ID
             </Label>
@@ -349,7 +349,7 @@ function AuditLogPage() {
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="audit-action" className="text-xs text-muted-foreground">
               Tipe Aktivitas
             </Label>
@@ -371,7 +371,7 @@ function AuditLogPage() {
             </Select>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="audit-role" className="text-xs text-muted-foreground">
               Role Aktor
             </Label>
@@ -386,7 +386,7 @@ function AuditLogPage() {
             </Select>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="audit-date-from" className="text-xs text-muted-foreground">
               Tanggal Mulai
             </Label>
@@ -398,7 +398,7 @@ function AuditLogPage() {
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="audit-date-to" className="text-xs text-muted-foreground">
               Tanggal Akhir
             </Label>

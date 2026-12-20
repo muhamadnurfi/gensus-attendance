@@ -13,6 +13,7 @@ worker-configuration.d.ts
 # Environment & Secrets (NEVER commit secrets)
 .env
 .env.*
+.dev-secrets
 .dev.vars
 .dev.vars.*
 !.env.example

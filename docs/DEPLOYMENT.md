@@ -38,7 +38,7 @@ Proyek ini menggunakan `@cloudflare/vite-plugin@2.2.0` + [cloudflare.config.ts](
 ### Langkah 1 — Login ke Akun Cloudflare
 
 ```bash
-npx cf login
+npx cf auth login
 ```
 Browser akan terbuka untuk otorisasi OAuth ke akun Cloudflare Anda.
 

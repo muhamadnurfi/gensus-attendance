@@ -144,8 +144,8 @@ function SessionHistoryPage() {
 
       {/* Filters (PRD 14.3) */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className="space-y-1 xl:col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-2">
             <Label htmlFor="hist-search" className="text-xs text-muted-foreground">
               Cari Session Name
             </Label>
@@ -164,7 +164,7 @@ function SessionHistoryPage() {
             </div>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="hist-from" className="text-xs text-muted-foreground">
               Tanggal Mulai
             </Label>
@@ -176,7 +176,7 @@ function SessionHistoryPage() {
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="hist-to" className="text-xs text-muted-foreground">
               Tanggal Akhir
             </Label>
@@ -188,7 +188,7 @@ function SessionHistoryPage() {
             />
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-1">
             <Label htmlFor="hist-sort" className="text-xs text-muted-foreground">
               Urutan
             </Label>

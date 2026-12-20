@@ -99,6 +99,20 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+
+  /* Clean mobile & cross-browser native date input alignment */
+  input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    line-height: 1.5;
+  }
+
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.25rem;
+  }
 }
 
 /* Transitions.dev — Modal open / close (06-modal.md) */

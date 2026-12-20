@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkDatabaseHealth } from "@/lib/db";
-import { getProcessRuntimeEnv } from "@/lib/env";
+import { getServerRuntimeEnv } from "@/lib/env.server";
 import { evaluateSystemHealth } from "@/modules/health";
 
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
       GET: async () => {
-        const env = getProcessRuntimeEnv();
+        const env = await getServerRuntimeEnv();
         const dbHealth = await checkDatabaseHealth(env);
         const payload = evaluateSystemHealth({
           appEnv: env.appEnv,

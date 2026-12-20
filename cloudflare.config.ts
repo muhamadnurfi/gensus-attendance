@@ -1,5 +1,7 @@
 import { bindings, defineConfig } from "@cloudflare/config/public";
 
+const DEV_HYPERDRIVE_ID = "d8897012e4734c35a821d3401a8390d2";
+
 export default defineConfig(({ mode }) => {
   const isProd = mode === "production";
 
@@ -17,10 +19,13 @@ export default defineConfig(({ mode }) => {
         DATABASE_URL: bindings.secret(),
         BETTER_AUTH_SECRET: bindings.secret(),
         BETTER_AUTH_URL: bindings.secret(),
-        // Uncomment after creating Hyperdrive configs in Cloudflare:
-        // HYPERDRIVE: bindings.hyperdrive({
-        //   id: isProd ? "<YOUR_PROD_HYPERDRIVE_ID>" : "<YOUR_DEV_HYPERDRIVE_ID>",
-        // }),
+        ...(!isProd
+          ? {
+              HYPERDRIVE: bindings.hyperdrive({
+                id: DEV_HYPERDRIVE_ID,
+              }),
+            }
+          : {}),
       },
     },
   };

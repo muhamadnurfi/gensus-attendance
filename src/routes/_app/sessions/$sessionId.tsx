@@ -8,6 +8,7 @@ import {
   Loader2,
   Play,
   QrCode,
+  RefreshCw,
   Search,
   Users,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { AttendanceStatus, SessionStatus } from "@/lib/db/schema";
+import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   updateAttendanceStatusFn,
   updateStayedUntilEndFn,
@@ -118,6 +120,16 @@ function SessionDetailPage() {
   const canStart = hasPermission(actor.role, "session:start");
   const canComplete = hasPermission(actor.role, "session:complete");
   const canCancel = hasPermission(actor.role, "session:cancel");
+
+  const { isSyncing, syncNow } = useLiveSync({
+    enabled: true,
+    intervalMs: detail.session.status === "ongoing" ? 4_000 : null,
+    paused: busyRowId !== null || isTransitioning,
+    onSync: async () => {
+      const fresh = await getSessionDetailFn({ data: { id: sessionId } });
+      setDetail(fresh);
+    },
+  });
   const canEditAttendanceNow = canMutateAttendance(actor.role, detail.session.status);
   const canEditRollCallNow = canManageClosingRollCall(actor.role, detail.session.status);
   const canScanQr = detail.session.status === "ongoing" && canEditAttendanceNow;
@@ -343,11 +355,17 @@ function SessionDetailPage() {
     });
   }
 
+  function formatDateDmy(isoDate: string): string {
+    const parts = isoDate.split("-");
+    if (parts.length !== 3) return isoDate;
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+
   const { session } = detail;
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to="/sessions"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
@@ -355,6 +373,30 @@ function SessionDetailPage() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Kembali ke Daftar Session</span>
         </Link>
+        <div className="flex items-center gap-2">
+          {session.status === "ongoing" ? (
+            <Badge tone="positive">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-status-positive-fg motion-safe:animate-pulse"
+                aria-hidden="true"
+              />
+              <span>Sinkron otomatis</span>
+            </Badge>
+          ) : null}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isSyncing}
+            onClick={() => void syncNow()}
+            aria-label="Segarkan data kehadiran"
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")}
+              aria-hidden="true"
+            />
+            <span>Segarkan</span>
+          </Button>
+        </div>
       </div>
 
       {/* Session Header */}
@@ -368,8 +410,8 @@ function SessionDetailPage() {
               <SessionStatusBadge status={session.status} />
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
-              {session.sessionDate} · {session.startTime.slice(0, 5)}–{session.endTime.slice(0, 5)}{" "}
-              WIB · Dibuat oleh {session.createdByName}
+              {formatDateDmy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
+              {session.endTime.slice(0, 5)} WIB · Dibuat oleh {session.createdByName}
             </p>
           </div>
 

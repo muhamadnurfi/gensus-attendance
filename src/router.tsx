@@ -5,9 +5,10 @@ export function getRouter() {
   return createRouter({
     routeTree,
     scrollRestoration: true,
-    // Avoid firing cold DB requests on link hover; reuse fresh route data briefly during rapid tab switching.
+    // Avoid firing cold DB requests on link hover, but always fetch fresh PostgreSQL data on navigation
+    // so cross-device updates from Panitia/Admin appear immediately (PRD 19).
     defaultPreload: false,
-    defaultStaleTime: 15_000,
+    defaultStaleTime: 0,
   });
 }
 
