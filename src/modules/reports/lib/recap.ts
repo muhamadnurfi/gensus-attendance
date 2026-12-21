@@ -225,9 +225,13 @@ export async function queryMonthlyRecap(
   ]);
 
   const filterSource = distinctFilterPairs ?? allMatchingParticipants;
-  const groupOptions = Array.from(new Set(filterSource.map((r) => r.group))).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const groupOptions = Array.from(
+    new Set(
+      filterSource
+        .map((r) => r.group)
+        .filter((g): g is string => typeof g === "string" && g.length > 0),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
   const villageOptions = Array.from(new Set(filterSource.map((r) => r.village))).sort((a, b) =>
     a.localeCompare(b),
   );

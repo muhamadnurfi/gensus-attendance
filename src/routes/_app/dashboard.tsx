@@ -18,7 +18,7 @@ import {
   StayedUntilEndBadge,
 } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
-import { formatDateDdMmYyyy } from "@/lib/format-date";
+import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import { getDashboardDataFn, type RoleDashboardPayload } from "@/lib/server/dashboard.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
@@ -122,8 +122,8 @@ function SessionHighlightCard({
           <div className="mt-3 space-y-1.5">
             <h3 className="text-base font-semibold text-foreground">{session.sessionName}</h3>
             <p className="text-sm text-muted-foreground tabular-nums">
-              {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
-              {session.endTime.slice(0, 5)} WIB
+              {formatDateDdMmYyyy(session.sessionDate)} ·{" "}
+              {formatSessionTimeRange(session.startTime, session.endTime)}
             </p>
             <p className="text-xs text-muted-foreground tabular-nums">
               Present {session.present}/{session.totalParticipants} (
@@ -327,8 +327,8 @@ function PanitiaDashboardView({
                   {session.sessionName}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground tabular-nums">
-                  {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
-                  {session.endTime.slice(0, 5)} WIB
+                  {formatDateDdMmYyyy(session.sessionDate)} ·{" "}
+                  {formatSessionTimeRange(session.startTime, session.endTime)}
                 </p>
               </>
             ) : (

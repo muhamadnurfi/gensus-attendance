@@ -465,7 +465,7 @@ function MonthlyRecapPage() {
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
                     <td className="px-3 py-3 text-xs text-muted-foreground">
-                      {row.group} · {row.village}
+                      {[row.group, row.village].filter(Boolean).join(" · ")}
                     </td>
                     {row.cells.map((cell) => (
                       <td key={cell.sessionId} className="px-2.5 py-3 text-center">

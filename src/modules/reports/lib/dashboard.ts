@@ -43,8 +43,8 @@ interface RawSessionMeta {
   id: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   status: "scheduled" | "ongoing" | "completed" | "cancelled";
 }
 

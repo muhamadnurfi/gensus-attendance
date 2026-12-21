@@ -133,8 +133,8 @@ describe("sessions deep module", () => {
       endTime: "24:00",
     });
 
-    expect(midnightSession.startTime.slice(0, 5)).toBe("21:30");
-    expect(midnightSession.endTime.slice(0, 5)).toBe("24:00");
+    expect(midnightSession.startTime?.slice(0, 5)).toBe("21:30");
+    expect(midnightSession.endTime?.slice(0, 5)).toBe("24:00");
 
     await expect(
       createSession(conn.db, ADMIN, {
@@ -142,6 +142,16 @@ describe("sessions deep module", () => {
         sessionDate: "2026-12-31",
         startTime: "21:00",
         endTime: "24:30",
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    // New sessions MUST still provide both startTime and endTime (cannot be blank)
+    await expect(
+      createSession(conn.db, ADMIN, {
+        sessionName: "Waktu Kosong Tidak Boleh",
+        sessionDate: "2026-12-31",
+        startTime: "",
+        endTime: "",
       }),
     ).rejects.toThrow(ValidationError);
   });

@@ -50,8 +50,8 @@ export interface SessionListItem {
   id: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   status: SessionStatus;
   createdBy: string;
   createdByName: string;
@@ -82,7 +82,7 @@ export interface SessionDetailParticipantRow {
   participantUuid: string;
   participantId: string;
   fullName: string;
-  group: string;
+  group: string | null;
   village: string;
   participantStatus: ParticipantStatus;
   attendanceStatus: AttendanceStatus;

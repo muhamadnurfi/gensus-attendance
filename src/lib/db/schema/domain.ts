@@ -32,7 +32,7 @@ export const participants = pgTable(
     participantId: text("participant_id").notNull().unique(),
     fullName: text("full_name").notNull(),
     batch: integer("batch").notNull().default(1),
-    group: text("group_name").notNull(),
+    group: text("group_name"),
     village: text("village").notNull(),
     qrToken: text("qr_token").notNull().unique(),
     status: participantStatusEnum("status").notNull().default("active"),
@@ -58,8 +58,8 @@ export const sessions = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     sessionName: text("session_name").notNull(),
     sessionDate: date("session_date").notNull(),
-    startTime: time("start_time").notNull(),
-    endTime: time("end_time").notNull(),
+    startTime: time("start_time"),
+    endTime: time("end_time"),
     status: sessionStatusEnum("status").notNull().default("scheduled"),
     createdBy: text("created_by")
       .notNull()
@@ -68,7 +68,10 @@ export const sessions = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    check("chk_sessions_time_order", sql`${table.endTime} > ${table.startTime}`),
+    check(
+      "chk_sessions_time_order",
+      sql`(${table.startTime} IS NULL AND ${table.endTime} IS NULL) OR (${table.startTime} IS NOT NULL AND ${table.endTime} IS NOT NULL AND ${table.endTime} > ${table.startTime})`,
+    ),
     index("idx_sessions_date").on(table.sessionDate),
     index("idx_sessions_status").on(table.status),
     index("idx_sessions_date_status").on(table.sessionDate, table.status),
@@ -159,6 +162,54 @@ export const auditLogs = pgTable(
   ],
 );
 
+/**
+ * Data Migration Tracking — audit trail for historical import runs (validate / import / cleanup).
+ */
+export const migrationRuns = pgTable(
+  "migration_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    batchKey: text("batch_key").notNull(),
+    targetEnv: text("target_env").notNull(),
+    mode: text("mode").notNull(),
+    status: text("status").notNull(),
+    sourceFiles: jsonb("source_files")
+      .$type<Array<{ path: string; sha256: string; rows: number }>>()
+      .notNull(),
+    summary: jsonb("summary").$type<Record<string, unknown>>().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_migration_runs_batch_key").on(table.batchKey),
+    index("idx_migration_runs_started_at").on(table.startedAt),
+  ],
+);
+
+/**
+ * Data Migration Idempotency & Lineage — 1-to-1 sourceKey tracking per entityType.
+ */
+export const migrationRecords = pgTable(
+  "migration_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => migrationRuns.id, { onDelete: "cascade" }),
+    entityType: text("entity_type").notNull(),
+    sourceKey: text("source_key").notNull(),
+    targetId: uuid("target_id"),
+    outcome: text("outcome").notNull(),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_migration_records_entity_source").on(table.entityType, table.sourceKey),
+    index("idx_migration_records_run_id").on(table.runId),
+    index("idx_migration_records_target_id").on(table.targetId),
+  ],
+);
+
 export type ParticipantRow = typeof participants.$inferSelect;
 export type NewParticipantRow = typeof participants.$inferInsert;
 export type SessionRow = typeof sessions.$inferSelect;
@@ -166,3 +217,5 @@ export type NewSessionRow = typeof sessions.$inferInsert;
 export type SessionParticipantRow = typeof sessionParticipants.$inferSelect;
 export type AttendanceRow = typeof attendance.$inferSelect;
 export type AuditLogRow = typeof auditLogs.$inferSelect;
+export type MigrationRunRow = typeof migrationRuns.$inferSelect;
+export type MigrationRecordRow = typeof migrationRecords.$inferSelect;

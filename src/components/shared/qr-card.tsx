@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export interface QrCardProps {
   participantId: string;
   fullName: string;
-  group: string;
+  group: string | null;
   village: string;
   qrToken: string;
   canRegenerate: boolean;
@@ -60,8 +60,7 @@ export function QrCard({
     if (!printWindow) return;
     const safeId = escapeHtml(participantId);
     const safeName = escapeHtml(fullName);
-    const safeGroup = escapeHtml(group);
-    const safeVillage = escapeHtml(village);
+    const safeMeta = escapeHtml([group, village].filter(Boolean).join(" · "));
     printWindow.document.write(`<!doctype html>
 <html lang="id">
 <head>
@@ -81,7 +80,7 @@ export function QrCard({
   <div class="card">
     <div class="brand">GENSUS Attendance Card</div>
     <div class="name">${safeName}</div>
-    <div class="meta">${safeGroup} · ${safeVillage}</div>
+    <div class="meta">${safeMeta}</div>
     <img src="${dataUrl}" alt="QR Code ${safeId}" />
     <div class="id">${safeId}</div>
   </div>
@@ -96,7 +95,7 @@ export function QrCard({
       <p className="text-xs font-semibold uppercase tracking-wider text-primary">Kartu QR GENSUS</p>
       <p className="mt-1 text-base font-semibold text-foreground">{fullName}</p>
       <p className="text-xs text-muted-foreground">
-        {group} · {village}
+        {[group, village].filter(Boolean).join(" · ")}
       </p>
 
       <div className="my-4 flex h-56 w-56 items-center justify-center rounded-lg border border-border bg-card p-3 shadow-2xs">

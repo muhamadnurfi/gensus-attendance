@@ -1,6 +1,14 @@
 import { relations } from "drizzle-orm";
 import { authAccounts, authSessions, authUsers } from "./auth";
-import { attendance, auditLogs, participants, sessionParticipants, sessions } from "./domain";
+import {
+  attendance,
+  auditLogs,
+  migrationRecords,
+  migrationRuns,
+  participants,
+  sessionParticipants,
+  sessions,
+} from "./domain";
 
 export const authUsersRelations = relations(authUsers, ({ many }) => ({
   authSessions: many(authSessions),
@@ -68,5 +76,16 @@ export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
   actor: one(authUsers, {
     fields: [auditLogs.actorId],
     references: [authUsers.id],
+  }),
+}));
+
+export const migrationRunsRelations = relations(migrationRuns, ({ many }) => ({
+  records: many(migrationRecords),
+}));
+
+export const migrationRecordsRelations = relations(migrationRecords, ({ one }) => ({
+  run: one(migrationRuns, {
+    fields: [migrationRecords.runId],
+    references: [migrationRuns.id],
   }),
 }));

@@ -224,4 +224,17 @@ describe("participants deep module", () => {
       }),
     ).rejects.toThrow(DuplicateRecordError);
   });
+
+  it("allows optional null/empty group without breaking group filter facets", async () => {
+    const withoutGroup = await createParticipant(conn.db, ADMIN, {
+      fullName: "Peserta Tanpa Kelompok",
+      group: "",
+      village: "Jatirasa",
+    });
+    expect(withoutGroup.group).toBeNull();
+
+    const list = await listParticipants(conn.db, ADMIN, { page: 1, pageSize: 50 });
+    expect(list.filterOptions.groups.every((g) => g.length > 0)).toBe(true);
+    expect(list.items.find((p) => p.id === withoutGroup.id)?.group).toBeNull();
+  });
 });

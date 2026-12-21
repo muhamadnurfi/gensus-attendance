@@ -112,9 +112,13 @@ export async function listParticipantsRepo(
   const [totalRow] = totalRows;
 
   const batches = Array.from(new Set(filterFacetRows.map((r) => r.batch))).sort((a, b) => a - b);
-  const groups = Array.from(new Set(filterFacetRows.map((r) => r.group))).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const groups = Array.from(
+    new Set(
+      filterFacetRows
+        .map((r) => r.group)
+        .filter((g): g is string => typeof g === "string" && g.length > 0),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
   const villages = Array.from(new Set(filterFacetRows.map((r) => r.village))).sort((a, b) =>
     a.localeCompare(b),
   );

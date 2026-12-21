@@ -1,4 +1,5 @@
 import type { Row } from "write-excel-file/browser";
+import { formatGroupDisplay } from "@/lib/format-date";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
 import type { MonthlyRecapResult } from "@/modules/reports/types";
 
@@ -41,7 +42,7 @@ export async function exportMonthlyRecapExcel(recap: MonthlyRecapResult): Promis
   const bodyRows: Row[] = recap.rows.map((row) => [
     { type: String, value: row.participantId },
     { type: String, value: row.fullName },
-    { type: String, value: row.group },
+    { type: String, value: formatGroupDisplay(row.group, "-") },
     { type: String, value: row.village },
     ...row.cells.map((cell) => ({
       type: String,
@@ -104,7 +105,7 @@ export async function exportMonthlyRecapPdf(recap: MonthlyRecapResult): Promise<
   const body = recap.rows.map((row) => [
     row.participantId,
     row.fullName,
-    row.group,
+    formatGroupDisplay(row.group, "-"),
     row.village,
     ...row.cells.map((cell) => {
       if (cell.attendanceStatus === "present") return "P";

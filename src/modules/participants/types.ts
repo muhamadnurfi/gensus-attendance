@@ -30,6 +30,16 @@ export function formatBatchLabel(batch: number): string {
   return `Batch ${batch}`;
 }
 
+const OptionalGroupSchema = z
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((value) => {
+    const trimmed = value?.trim() ?? "";
+    return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine((value) => value === null || value.length <= 80, {
+    message: "Nama kelompok maksimal 80 karakter.",
+  });
+
 export const CreateParticipantInputSchema = z.object({
   participantId: z
     .string()
@@ -48,11 +58,7 @@ export const CreateParticipantInputSchema = z.object({
     .min(1, "Batch minimal 1.")
     .max(999, "Batch maksimal 999.")
     .default(1),
-  group: z
-    .string()
-    .trim()
-    .min(1, "Kelompok wajib diisi.")
-    .max(80, "Nama kelompok maksimal 80 karakter."),
+  group: OptionalGroupSchema,
   village: z.string().trim().min(1, "Desa wajib diisi.").max(80, "Nama desa maksimal 80 karakter."),
 });
 
@@ -73,11 +79,7 @@ export const UpdateParticipantInputSchema = z.object({
     .min(1, "Batch minimal 1.")
     .max(999, "Batch maksimal 999.")
     .default(1),
-  group: z
-    .string()
-    .trim()
-    .min(1, "Kelompok wajib diisi.")
-    .max(80, "Nama kelompok maksimal 80 karakter."),
+  group: OptionalGroupSchema,
   village: z.string().trim().min(1, "Desa wajib diisi.").max(80, "Nama desa maksimal 80 karakter."),
 });
 
@@ -89,7 +91,7 @@ export interface ParticipantRecord {
   participantId: string;
   fullName: string;
   batch: number;
-  group: string;
+  group: string | null;
   village: string;
   qrToken: string;
   status: ParticipantStatus;
@@ -123,8 +125,8 @@ export interface ParticipantHistoryEntry {
   sessionId: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   sessionStatus: SessionStatus;
   attendanceStatus: AttendanceStatus;
   stayedUntilEnd: boolean | null;

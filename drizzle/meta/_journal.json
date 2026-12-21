@@ -15,6 +15,13 @@
       "when": 1797833228761,
       "tag": "0001_harsh_exodus",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797844318214,
+      "tag": "0002_productive_ironclad",
+      "breakpoints": true
     }
   ]
 }

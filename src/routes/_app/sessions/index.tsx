@@ -23,7 +23,7 @@ import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import type { SessionStatus } from "@/lib/db/schema";
-import { formatDateDdMmYyyy } from "@/lib/format-date";
+import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   createSessionFn,
@@ -363,7 +363,7 @@ function SessionsListPage() {
                     <td className="px-4 py-3 text-muted-foreground tabular-nums">
                       <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
                       <div className="text-xs">
-                        {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)} WIB
+                        {formatSessionTimeRange(item.startTime, item.endTime)}
                       </div>
                     </td>
                     <td className="px-4 py-3">

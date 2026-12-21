@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { AttendanceStatus, SessionStatus } from "@/lib/db/schema";
-import { formatDateDdMmYyyy } from "@/lib/format-date";
+import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
 import {
   updateAttendanceStatusFn,
@@ -401,8 +401,9 @@ function SessionDetailPage() {
               <SessionStatusBadge status={session.status} />
             </div>
             <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
-              {formatDateDdMmYyyy(session.sessionDate)} · {session.startTime.slice(0, 5)}–
-              {session.endTime.slice(0, 5)} WIB · Dibuat oleh {session.createdByName}
+              {formatDateDdMmYyyy(session.sessionDate)} ·{" "}
+              {formatSessionTimeRange(session.startTime, session.endTime)} · Dibuat oleh{" "}
+              {session.createdByName}
             </p>
           </div>
 
@@ -607,7 +608,7 @@ function SessionDetailPage() {
                           </td>
                           <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
                           <td className="px-4 py-3 text-muted-foreground">
-                            {row.group} · {row.village}
+                            {[row.group, row.village].filter(Boolean).join(" · ")}
                           </td>
                           <td className="px-4 py-3">
                             {canEditAttendanceNow ? (
@@ -757,7 +758,7 @@ function SessionDetailPage() {
                           </span>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {row.group} · {row.village}
+                          {[row.group, row.village].filter(Boolean).join(" · ")}
                         </p>
                       </div>
 

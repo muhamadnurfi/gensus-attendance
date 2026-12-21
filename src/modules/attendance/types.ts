@@ -28,7 +28,7 @@ export interface AttendanceMutationResult {
   participantUuid: string;
   participantId: string;
   fullName: string;
-  group: string;
+  group: string | null;
   village: string;
   attendanceStatus: AttendanceStatus;
   stayedUntilEnd: boolean | null;
@@ -40,7 +40,7 @@ export interface ClosingRollCallParticipant {
   participantUuid: string;
   participantId: string;
   fullName: string;
-  group: string;
+  group: string | null;
   village: string;
   stayedUntilEnd: boolean | null;
   recordedAt: string;

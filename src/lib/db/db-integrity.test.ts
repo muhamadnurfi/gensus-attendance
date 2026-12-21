@@ -1,6 +1,14 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { attendance, auditLogs, participants, sessionParticipants, sessions } from "./schema";
+import {
+  attendance,
+  auditLogs,
+  migrationRecords,
+  migrationRuns,
+  participants,
+  sessionParticipants,
+  sessions,
+} from "./schema";
 import { DEV_SEED_IDS, seedDevelopmentData } from "./seed";
 import { createTestDb, type TestDatabaseConnection } from "./test-db";
 
@@ -144,7 +152,7 @@ describe("Stage 2 — Database schema & integrity constraints", () => {
     }
   });
 
-  it("enforces CHECK constraint: session endTime must be strictly after startTime", async () => {
+  it("enforces CHECK constraint: session endTime must be strictly after startTime, rejects half-null times, and allows both-null historical times", async () => {
     await seedDevelopmentData(conn.db);
 
     await expect(
@@ -157,6 +165,93 @@ describe("Stage 2 — Database schema & integrity constraints", () => {
         createdBy: DEV_SEED_IDS.adminUserId,
       }),
     ).rejects.toThrow();
+
+    // Half-null times must be rejected by chk_sessions_time_order
+    await expect(
+      conn.db.insert(sessions).values({
+        sessionName: "Half Null Start",
+        sessionDate: "2026-12-30",
+        startTime: "10:00:00",
+        endTime: null,
+        status: "completed",
+        createdBy: DEV_SEED_IDS.adminUserId,
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      conn.db.insert(sessions).values({
+        sessionName: "Half Null End",
+        sessionDate: "2026-12-30",
+        startTime: null,
+        endTime: "11:00:00",
+        status: "completed",
+        createdBy: DEV_SEED_IDS.adminUserId,
+      }),
+    ).rejects.toThrow();
+
+    // Historical session with both startTime and endTime NULL is allowed
+    const [historical] = await conn.db
+      .insert(sessions)
+      .values({
+        sessionName: "Historical Session Without Official Time",
+        sessionDate: "2026-07-11",
+        startTime: null,
+        endTime: null,
+        status: "completed",
+        createdBy: DEV_SEED_IDS.adminUserId,
+      })
+      .returning();
+    expect(historical?.startTime).toBeNull();
+    expect(historical?.endTime).toBeNull();
+  });
+
+  it("allows nullable participant group_name and enforces unique (entity_type, source_key) on migration_records", async () => {
+    await seedDevelopmentData(conn.db);
+
+    const [pNullGroup] = await conn.db
+      .insert(participants)
+      .values({
+        participantId: "GNS-30",
+        fullName: "Salma",
+        group: null,
+        village: "Jatirasa",
+        qrToken: "qr-null-group-test",
+      })
+      .returning();
+    expect(pNullGroup?.group).toBeNull();
+
+    const [run] = await conn.db
+      .insert(migrationRuns)
+      .values({
+        batchKey: "test-batch",
+        targetEnv: "test",
+        mode: "import",
+        status: "completed",
+        sourceFiles: [],
+        summary: {},
+      })
+      .returning();
+    expect(run).toBeDefined();
+
+    if (run) {
+      await conn.db.insert(migrationRecords).values({
+        runId: run.id,
+        entityType: "participant",
+        sourceKey: "GNS30",
+        targetId: pNullGroup?.id ?? null,
+        outcome: "inserted",
+      });
+
+      await expect(
+        conn.db.insert(migrationRecords).values({
+          runId: run.id,
+          entityType: "participant",
+          sourceKey: "GNS30",
+          targetId: pNullGroup?.id ?? null,
+          outcome: "inserted",
+        }),
+      ).rejects.toThrow();
+    }
   });
 
   it("prevents hard-deleting a participant with historical attendance or session enrollment", async () => {

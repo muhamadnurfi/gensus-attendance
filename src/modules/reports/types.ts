@@ -4,8 +4,8 @@ export interface DashboardSessionSnapshot {
   id: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   status: SessionStatus;
   totalParticipants: number;
   present: number;
@@ -79,8 +79,8 @@ export interface SessionHistoryItem {
   id: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
   totalParticipants: number;
   present: number;
   sick: number;
@@ -113,8 +113,8 @@ export interface MonthlyRecapSessionColumn {
   id: string;
   sessionName: string;
   sessionDate: string;
-  startTime: string;
-  endTime: string;
+  startTime: string | null;
+  endTime: string | null;
 }
 
 export interface MonthlyRecapCell {
@@ -127,7 +127,7 @@ export interface MonthlyRecapRow {
   participantUuid: string;
   participantId: string;
   fullName: string;
-  group: string;
+  group: string | null;
   village: string;
   participantStatus: ParticipantStatus;
   cells: MonthlyRecapCell[];

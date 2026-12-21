@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { formatDateDdMmYyyy } from "@/lib/format-date";
+import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { getSessionHistoryFn } from "@/lib/server/reports.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
 import type { SessionHistoryResult } from "@/modules/reports/types";
@@ -97,7 +97,7 @@ function SessionHistoryPage() {
 
     return [...matched].sort((a, b) => {
       const dateCmp = a.sessionDate.localeCompare(b.sessionDate);
-      const cmp = dateCmp !== 0 ? dateCmp : a.startTime.localeCompare(b.startTime);
+      const cmp = dateCmp !== 0 ? dateCmp : (a.startTime ?? "").localeCompare(b.startTime ?? "");
       return sort === "oldest" ? cmp : -cmp;
     });
   }, [isCompleteDataset, data.items, search, dateFrom, dateTo, sort]);
@@ -255,7 +255,7 @@ function SessionHistoryPage() {
                     <td className="px-4 py-3 text-muted-foreground tabular-nums">
                       <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
                       <div className="text-xs">
-                        {item.startTime.slice(0, 5)}–{item.endTime.slice(0, 5)} WIB
+                        {formatSessionTimeRange(item.startTime, item.endTime)}
                       </div>
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums">{item.totalParticipants}</td>

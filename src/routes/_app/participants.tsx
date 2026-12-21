@@ -27,7 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import type { ParticipantStatus } from "@/lib/db/schema";
-import { formatDateDdMmYyyy } from "@/lib/format-date";
+import { formatDateDdMmYyyy, formatGroupDisplay, formatSessionTimeRange } from "@/lib/format-date";
 import {
   createParticipantFn,
   deleteParticipantFn,
@@ -159,7 +159,7 @@ function ParticipantsPage() {
     setFormParticipantId(record.participantId);
     setFormFullName(record.fullName);
     setFormBatch(String(record.batch));
-    setFormGroup(record.group);
+    setFormGroup(record.group ?? "");
     setFormVillage(record.village);
     setFormError(null);
     setFormModalOpen(true);
@@ -186,7 +186,7 @@ function ParticipantsPage() {
                 participantId: formParticipantId.trim(),
                 fullName: formFullName.trim(),
                 batch: parsedBatch,
-                group: formGroup.trim(),
+                group: formGroup.trim() || null,
                 village: formVillage.trim(),
               },
             },
@@ -196,7 +196,7 @@ function ParticipantsPage() {
               participantId: formParticipantId.trim() || undefined,
               fullName: formFullName.trim(),
               batch: parsedBatch,
-              group: formGroup.trim(),
+              group: formGroup.trim() || null,
               village: formVillage.trim(),
             },
           });
@@ -211,9 +211,11 @@ function ParticipantsPage() {
         const nextBatches = prev.filterOptions.batches.includes(result.data.batch)
           ? prev.filterOptions.batches
           : [...prev.filterOptions.batches, result.data.batch].sort((a, b) => a - b);
-        const nextGroups = prev.filterOptions.groups.includes(result.data.group)
-          ? prev.filterOptions.groups
-          : [...prev.filterOptions.groups, result.data.group].sort((a, b) => a.localeCompare(b));
+        const savedGroup = result.data.group;
+        const nextGroups =
+          savedGroup && !prev.filterOptions.groups.includes(savedGroup)
+            ? [...prev.filterOptions.groups, savedGroup].sort((a, b) => a.localeCompare(b))
+            : prev.filterOptions.groups;
         const nextVillages = prev.filterOptions.villages.includes(result.data.village)
           ? prev.filterOptions.villages
           : [...prev.filterOptions.villages, result.data.village].sort((a, b) =>
@@ -542,7 +544,9 @@ function ParticipantsPage() {
                     <td className="px-4 py-3">
                       <Badge tone="neutral">{formatBatchLabel(item.batch)}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{item.group}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {formatGroupDisplay(item.group)}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.village}</td>
                     <td className="px-4 py-3">
                       <ActiveStatusBadge status={item.status} />
@@ -713,13 +717,12 @@ function ParticipantsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="p-group">Kelompok</Label>
+              <Label htmlFor="p-group">Kelompok (Opsional)</Label>
               <Input
                 id="p-group"
-                placeholder="Remaja"
+                placeholder="Remaja / kosongkan jika belum ada"
                 value={formGroup}
                 onChange={(event) => setFormGroup(event.target.value)}
-                required
               />
             </div>
             <div className="space-y-1.5">
@@ -774,7 +777,14 @@ function ParticipantsPage() {
         title={detailData ? detailData.participant.fullName : "Detail Participant"}
         description={
           detailData
-            ? `${detailData.participant.participantId} · ${formatBatchLabel(detailData.participant.batch)} · ${detailData.participant.group} · ${detailData.participant.village}`
+            ? [
+                detailData.participant.participantId,
+                formatBatchLabel(detailData.participant.batch),
+                detailData.participant.group,
+                detailData.participant.village,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : undefined
         }
         className="max-w-2xl"
@@ -828,8 +838,10 @@ function ParticipantsPage() {
                       <div className="min-w-0">
                         <p className="font-medium text-foreground">{entry.sessionName}</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                          {formatDateDdMmYyyy(entry.sessionDate)} · {entry.startTime.slice(0, 5)}–
-                          {entry.endTime.slice(0, 5)}
+                          {formatDateDdMmYyyy(entry.sessionDate)} ·{" "}
+                          {formatSessionTimeRange(entry.startTime, entry.endTime, {
+                            includeZone: false,
+                          })}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
