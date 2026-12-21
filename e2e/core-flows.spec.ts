@@ -20,6 +20,7 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await expect(createDialog).toBeVisible();
 
     await createDialog.getByLabel("ID Participant").fill(participantId);
+    await createDialog.getByLabel("Batch").fill("2");
     await createDialog.getByLabel("Nama Lengkap").fill(fullName);
     await createDialog.getByLabel("Kelompok").fill("Remaja");
     await createDialog.getByLabel("Desa").fill("Desa QA");
@@ -28,10 +29,11 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await expect(createDialog).toBeHidden();
     await expect(page.getByRole("status")).toContainText(participantId);
 
-    // Filter to the newly created participant
+    // Filter to the newly created participant & verify Batch badge
     await page.getByLabel("Cari ID atau Nama Participant").fill(participantId);
     const row = page.locator("tbody tr", { hasText: participantId });
     await expect(row).toBeVisible();
+    await expect(row).toContainText("Batch 2");
 
     // Open QR Preview modal and dismiss via Escape
     await row.getByRole("button", { name: `Lihat QR Code ${fullName}` }).click();
@@ -110,7 +112,7 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
 
     await tokenInput.fill("qr-dev-gns-0002-v1");
     await qrModal.getByRole("button", { name: "Catat" }).click();
-    await expect(qrModal.getByRole("status")).toContainText("GNS-0002");
+    await expect(qrModal.getByRole("status")).toContainText("GNS-02");
 
     // Duplicate scan rejected cleanly
     await tokenInput.fill("qr-dev-gns-0002-v1");
@@ -120,19 +122,22 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await page.keyboard.press("Escape");
     await expect(qrModal).toBeHidden();
 
-    // 4. Manual Attendance update (GNS-0003 Budi Santoso -> Sick -> Present)
+    // 4. Manual Attendance update (GNS-03 Budi Santoso -> Sick -> Present)
     const budiSelect = page.getByLabel("Attendance status untuk Budi Santoso");
     await budiSelect.selectOption("sick");
     await expect(page.getByRole("status")).toContainText("SICK");
     await budiSelect.selectOption("present");
     await expect(page.getByRole("status")).toContainText("PRESENT");
 
-    // 5. Closing Roll Call (3-state Stayed Until the End: NULL -> TRUE -> FALSE)
+    // 5. Closing Roll Call (3-state Stayed Until the End without technical TRUE/FALSE/NULL labels)
     await page.getByRole("tab", { name: /Closing Roll Call/i }).click();
-    const scannedItem = page.locator("li", { hasText: "GNS-0002" });
+    await expect(page.getByText("(TRUE)")).toHaveCount(0);
+    await expect(page.getByText("(FALSE)")).toHaveCount(0);
+    await expect(page.getByText("(NULL)")).toHaveCount(0);
+    const scannedItem = page.locator("li", { hasText: "GNS-02" });
     await expect(scannedItem).toBeVisible();
-    await scannedItem.getByRole("button", { name: "Sampai Akhir" }).click();
-    await expect(scannedItem).toContainText("Sampai Akhir");
+    await scannedItem.getByRole("button", { name: "Sampai Selesai" }).click();
+    await expect(scannedItem).toContainText("Sampai Selesai");
 
     await scannedItem.getByRole("button", { name: "Pulang Awal" }).click();
     await expect(scannedItem).toContainText("Pulang Awal");

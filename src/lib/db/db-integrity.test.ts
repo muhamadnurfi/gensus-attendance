@@ -36,7 +36,7 @@ describe("Stage 2 — Database schema & integrity constraints", () => {
 
     await expect(
       conn.db.insert(participants).values({
-        participantId: "GNS-0001",
+        participantId: "GNS-01",
         fullName: "Duplicate ID",
         group: "Remaja",
         village: "Desa Utara",
@@ -46,11 +46,42 @@ describe("Stage 2 — Database schema & integrity constraints", () => {
 
     await expect(
       conn.db.insert(participants).values({
-        participantId: "GNS-9999",
+        participantId: "GNS-999",
         fullName: "Duplicate Token",
         group: "Remaja",
         village: "Desa Utara",
         qrToken: "qr-dev-gns-0001-v1",
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("defaults participant batch to 1 and enforces CHECK constraint batch >= 1", async () => {
+    await seedDevelopmentData(conn.db);
+
+    const existing = await conn.db.select({ batch: participants.batch }).from(participants);
+    expect(existing.length).toBe(8);
+    expect(existing.every((p) => p.batch === 1)).toBe(true);
+
+    const [inserted] = await conn.db
+      .insert(participants)
+      .values({
+        participantId: "GNS-99",
+        fullName: "Default Batch Check",
+        group: "Remaja",
+        village: "Desa Utara",
+        qrToken: "qr-batch-default-check",
+      })
+      .returning();
+    expect(inserted?.batch).toBe(1);
+
+    await expect(
+      conn.db.insert(participants).values({
+        participantId: "GNS-100",
+        fullName: "Invalid Batch Zero",
+        batch: 0,
+        group: "Remaja",
+        village: "Desa Utara",
+        qrToken: "qr-batch-invalid-zero",
       }),
     ).rejects.toThrow();
   });
@@ -148,7 +179,7 @@ describe("Stage 2 — Database schema & integrity constraints", () => {
         action: "PARTICIPANT_QR_REGENERATE",
         targetType: "participant",
         targetId: DEV_SEED_IDS.participants.p1,
-        summary: "Regenerasi QR Token peserta GNS-0001",
+        summary: "Regenerasi QR Token peserta GNS-01",
         beforeValue: { qrToken: "qr-dev-gns-0001-v1" },
         afterValue: { qrToken: "qr-dev-gns-0001-v2" },
       })

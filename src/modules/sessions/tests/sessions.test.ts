@@ -61,7 +61,7 @@ describe("sessions deep module", () => {
     expect(detail.participants.length).toBe(7);
     expect(detail.participants.every((p) => p.attendanceStatus === "absent")).toBe(true);
     expect(detail.participants.every((p) => p.stayedUntilEnd === null)).toBe(true);
-    expect(detail.participants.some((p) => p.participantId === "GNS-0008")).toBe(false);
+    expect(detail.participants.some((p) => p.participantId === "GNS-08")).toBe(false);
   });
 
   it("enforces Session lifecycle and RBAC (Panitia start/complete; Admin cancel/delete)", async () => {

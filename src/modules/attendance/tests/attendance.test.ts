@@ -56,7 +56,7 @@ describe("attendance deep module — QR Attendance & validation (PRD 12.2–12.5
       qrToken: "qr-dev-gns-0004-v1",
     });
 
-    expect(recorded.participantId).toBe("GNS-0004");
+    expect(recorded.participantId).toBe("GNS-04");
     expect(recorded.attendanceStatus).toBe("present");
     expect(recorded.stayedUntilEnd).toBeNull();
 

@@ -682,7 +682,7 @@ function SessionDetailPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-foreground">
-                  Closing Roll Call — Konfirmasi Sampai Akhir
+                  Closing Roll Call — Konfirmasi Sampai Selesai
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Hanya menampilkan Participant berstatus Present. Participant yang pulang awal
@@ -710,19 +710,19 @@ function SessionDetailPage() {
                 <p className="mt-1 text-lg font-semibold tabular-nums">{counts.present}</p>
               </div>
               <div className="rounded-lg bg-status-positive-bg/60 p-3">
-                <p className="text-xs text-status-positive-fg">Sampai Selesai (TRUE)</p>
+                <p className="text-xs text-status-positive-fg">Sampai Selesai</p>
                 <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
                   {counts.stayedTrue}
                 </p>
               </div>
               <div className="rounded-lg bg-status-warning-bg/60 p-3">
-                <p className="text-xs text-status-warning-fg">Pulang Awal (FALSE)</p>
+                <p className="text-xs text-status-warning-fg">Pulang Awal</p>
                 <p className="mt-1 text-lg font-semibold text-status-warning-fg tabular-nums">
                   {counts.stayedFalse}
                 </p>
               </div>
               <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Belum Dikonfirmasi (NULL)</p>
+                <p className="text-xs text-muted-foreground">Belum Dikonfirmasi</p>
                 <p className="mt-1 text-lg font-semibold tabular-nums">
                   {counts.stayedUnconfirmed}
                 </p>
@@ -773,7 +773,7 @@ function SessionDetailPage() {
                                 void handleStayedChange(row.participantUuid, row.fullName, true)
                               }
                             >
-                              Sampai Akhir
+                              Sampai Selesai
                             </Button>
                             <Button
                               size="sm"

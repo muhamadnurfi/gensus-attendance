@@ -8,6 +8,13 @@
       "when": 1797685436766,
       "tag": "0000_hot_captain_cross",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797833228761,
+      "tag": "0001_harsh_exodus",
+      "breakpoints": true
     }
   ]
 }

@@ -54,7 +54,7 @@ describe("audit deep module", () => {
       actorRole: "admin",
       action: "PARTICIPANT_QR_REGENERATE",
       targetType: "participant",
-      targetId: "GNS-0001",
+      targetId: "GNS-01",
       summary: "Regenerasi QR Token peserta",
       beforeValue: { qrToken: "old-token" },
       afterValue: { qrToken: "new-token" },
@@ -98,7 +98,7 @@ describe("audit deep module", () => {
       { search: "qr_regenerate" },
     );
     expect(actionSearch.total).toBe(1);
-    expect(actionSearch.items[0]?.targetId).toBe("GNS-0001");
+    expect(actionSearch.items[0]?.targetId).toBe("GNS-01");
 
     // 5. Pagination
     const page1 = await listAuditLogs(

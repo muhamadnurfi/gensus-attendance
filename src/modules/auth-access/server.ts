@@ -5,12 +5,13 @@ import {
   type CreateAuthOptions,
   createBetterAuthInstance,
   resolveAuthenticatedActor,
+  SESSION_MAX_AGE_SECONDS,
 } from "./lib/better-auth";
 import { hashPasswordPbkdf2, PBKDF2_ITERATIONS, verifyPasswordPbkdf2 } from "./lib/password";
 import { type AppPermission, type AuthenticatedActor, assertPermission } from "./permissions";
 
 export type { CreateAuthOptions };
-export { PBKDF2_ITERATIONS };
+export { PBKDF2_ITERATIONS, SESSION_MAX_AGE_SECONDS };
 
 export async function hashPassword(password: string): Promise<string> {
   return hashPasswordPbkdf2(password);

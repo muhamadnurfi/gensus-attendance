@@ -44,7 +44,7 @@ const ACTION_META: Record<AuditAction, ActionMeta> = {
   ATTENDANCE_CREATE: { label: "Catat Attendance", tone: "positive" },
   ATTENDANCE_STATUS: { label: "Ubah Status Attendance", tone: "info" },
   ATTENDANCE_UPDATE: { label: "Update Attendance", tone: "info" },
-  ATTENDANCE_STAYED: { label: "Konfirmasi Sampai Akhir", tone: "info" },
+  ATTENDANCE_STAYED: { label: "Konfirmasi Sampai Selesai", tone: "info" },
   // Authentication
   LOGIN_SUCCESS: { label: "Login Berhasil", tone: "positive" },
   LOGIN_FAILED: { label: "Login Gagal", tone: "danger" },

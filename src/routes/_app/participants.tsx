@@ -20,6 +20,7 @@ import {
   AttendanceStatusBadge,
   StayedUntilEndBadge,
 } from "@/components/shared/status-badges";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,10 +38,11 @@ import {
   updateParticipantFn,
 } from "@/lib/server/participants.functions";
 import { hasPermission } from "@/modules/auth-access/permissions";
-import type {
-  ParticipantDetailResult,
-  ParticipantListResult,
-  ParticipantRecord,
+import {
+  formatBatchLabel,
+  type ParticipantDetailResult,
+  type ParticipantListResult,
+  type ParticipantRecord,
 } from "@/modules/participants/types";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
 
@@ -68,6 +70,7 @@ function ParticipantsPage() {
     setIsCompleteDataset(initialData.total <= initialData.items.length);
   }, [initialData]);
   const [search, setSearch] = useState("");
+  const [batchFilter, setBatchFilter] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
   const [villageFilter, setVillageFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | ParticipantStatus>("");
@@ -82,6 +85,7 @@ function ParticipantsPage() {
   const [editing, setEditing] = useState<ParticipantRecord | null>(null);
   const [formParticipantId, setFormParticipantId] = useState("");
   const [formFullName, setFormFullName] = useState("");
+  const [formBatch, setFormBatch] = useState("1");
   const [formGroup, setFormGroup] = useState("");
   const [formVillage, setFormVillage] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
@@ -104,6 +108,7 @@ function ParticipantsPage() {
             page: targetPage,
             pageSize: DISPLAY_PAGE_SIZE,
             search: search.trim() || undefined,
+            batch: batchFilter ? Number.parseInt(batchFilter, 10) : undefined,
             group: groupFilter || undefined,
             village: villageFilter || undefined,
             status: statusFilter || undefined,
@@ -114,7 +119,7 @@ function ParticipantsPage() {
         setIsLoading(false);
       }
     },
-    [search, groupFilter, villageFilter, statusFilter],
+    [search, batchFilter, groupFilter, villageFilter, statusFilter],
   );
 
   const isFirstFilterRun = useRef(true);
@@ -142,6 +147,7 @@ function ParticipantsPage() {
     setEditing(null);
     setFormParticipantId("");
     setFormFullName("");
+    setFormBatch("1");
     setFormGroup("");
     setFormVillage("");
     setFormError(null);
@@ -152,6 +158,7 @@ function ParticipantsPage() {
     setEditing(record);
     setFormParticipantId(record.participantId);
     setFormFullName(record.fullName);
+    setFormBatch(String(record.batch));
     setFormGroup(record.group);
     setFormVillage(record.village);
     setFormError(null);
@@ -161,6 +168,12 @@ function ParticipantsPage() {
   async function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSaving) return;
+
+    const parsedBatch = Number.parseInt(formBatch.trim(), 10);
+    if (!Number.isInteger(parsedBatch) || parsedBatch < 1 || parsedBatch > 999) {
+      setFormError("Batch harus berupa angka bulat antara 1 hingga 999.");
+      return;
+    }
 
     setFormError(null);
     setIsSaving(true);
@@ -172,6 +185,7 @@ function ParticipantsPage() {
               data: {
                 participantId: formParticipantId.trim(),
                 fullName: formFullName.trim(),
+                batch: parsedBatch,
                 group: formGroup.trim(),
                 village: formVillage.trim(),
               },
@@ -181,6 +195,7 @@ function ParticipantsPage() {
             data: {
               participantId: formParticipantId.trim() || undefined,
               fullName: formFullName.trim(),
+              batch: parsedBatch,
               group: formGroup.trim(),
               village: formVillage.trim(),
             },
@@ -193,6 +208,9 @@ function ParticipantsPage() {
 
       setFormModalOpen(false);
       setData((prev) => {
+        const nextBatches = prev.filterOptions.batches.includes(result.data.batch)
+          ? prev.filterOptions.batches
+          : [...prev.filterOptions.batches, result.data.batch].sort((a, b) => a - b);
         const nextGroups = prev.filterOptions.groups.includes(result.data.group)
           ? prev.filterOptions.groups
           : [...prev.filterOptions.groups, result.data.group].sort((a, b) => a.localeCompare(b));
@@ -202,6 +220,7 @@ function ParticipantsPage() {
               a.localeCompare(b),
             );
         const filterOptions = {
+          batches: nextBatches,
           groups: nextGroups,
           villages: nextVillages,
         };
@@ -333,7 +352,9 @@ function ParticipantsPage() {
       return data.items;
     }
     const q = search.trim().toLowerCase();
+    const parsedBatchFilter = batchFilter ? Number.parseInt(batchFilter, 10) : null;
     return data.items.filter((item) => {
+      if (parsedBatchFilter !== null && item.batch !== parsedBatchFilter) return false;
       if (groupFilter && item.group !== groupFilter) return false;
       if (villageFilter && item.village !== villageFilter) return false;
       if (statusFilter && item.status !== statusFilter) return false;
@@ -346,7 +367,15 @@ function ParticipantsPage() {
       }
       return true;
     });
-  }, [isCompleteDataset, data.items, search, groupFilter, villageFilter, statusFilter]);
+  }, [
+    isCompleteDataset,
+    data.items,
+    search,
+    batchFilter,
+    groupFilter,
+    villageFilter,
+    statusFilter,
+  ]);
 
   const effectiveTotal = isCompleteDataset ? filteredAllItems.length : data.total;
   const totalPages = Math.max(1, Math.ceil(effectiveTotal / DISPLAY_PAGE_SIZE));
@@ -358,7 +387,7 @@ function ParticipantsPage() {
     return filteredAllItems.slice(start, start + DISPLAY_PAGE_SIZE);
   }, [isCompleteDataset, data.items, filteredAllItems, page]);
 
-  const hasFilters = Boolean(search || groupFilter || villageFilter || statusFilter);
+  const hasFilters = Boolean(search || batchFilter || groupFilter || villageFilter || statusFilter);
 
   return (
     <div className="space-y-6">
@@ -385,20 +414,33 @@ function ParticipantsPage() {
 
       {/* Search & Filters */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className="relative xl:col-span-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+          <div className="relative md:col-span-2">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
             />
             <Input
               aria-label="Cari ID atau Nama Participant"
-              placeholder="Cari ID (GNS-0001) atau nama…"
+              placeholder="Cari ID (GNS-01) atau nama…"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="pl-10"
             />
           </div>
+
+          <Select
+            aria-label="Filter Batch"
+            value={batchFilter}
+            onChange={(event) => setBatchFilter(event.target.value)}
+          >
+            <option value="">Semua Batch</option>
+            {data.filterOptions.batches.map((batch) => (
+              <option key={batch} value={String(batch)}>
+                {formatBatchLabel(batch)}
+              </option>
+            ))}
+          </Select>
 
           <Select
             aria-label="Filter Kelompok"
@@ -444,6 +486,7 @@ function ParticipantsPage() {
               type="button"
               onClick={() => {
                 setSearch("");
+                setBatchFilter("");
                 setGroupFilter("");
                 setVillageFilter("");
                 setStatusFilter("");
@@ -459,11 +502,12 @@ function ParticipantsPage() {
       {/* Responsive Table */}
       <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
+          <table className="w-full min-w-[740px] text-left text-sm">
             <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Nama Lengkap</th>
+                <th className="px-4 py-3">Batch</th>
                 <th className="px-4 py-3">Kelompok</th>
                 <th className="px-4 py-3">Desa</th>
                 <th className="px-4 py-3">Status</th>
@@ -473,13 +517,13 @@ function ParticipantsPage() {
             <tbody className="divide-y divide-border">
               {isLoading && visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                     Memuat data Participant…
                   </td>
                 </tr>
               ) : visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center">
+                  <td colSpan={7} className="px-4 py-10 text-center">
                     <p className="font-medium text-foreground">Belum ada Participant ditemukan</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {hasFilters
@@ -495,6 +539,9 @@ function ParticipantsPage() {
                       {item.participantId}
                     </td>
                     <td className="px-4 py-3 font-medium text-foreground">{item.fullName}</td>
+                    <td className="px-4 py-3">
+                      <Badge tone="neutral">{formatBatchLabel(item.batch)}</Badge>
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{item.group}</td>
                     <td className="px-4 py-3 text-muted-foreground">{item.village}</td>
                     <td className="px-4 py-3">
@@ -610,8 +657,8 @@ function ParticipantsPage() {
         title={editing ? "Edit Participant" : "Tambah Participant"}
         description={
           editing
-            ? "Perbarui identitas operasional, kelompok, atau desa Participant."
-            : "Kosongkan ID Participant jika ingin sistem membuatkan ID otomatis (GNS-XXXX)."
+            ? "Perbarui identitas operasional, batch, kelompok, atau desa Participant."
+            : "Kosongkan ID Participant jika ingin sistem membuatkan ID otomatis (GNS-01, GNS-02, …)."
         }
       >
         {formError ? (
@@ -625,15 +672,32 @@ function ParticipantsPage() {
         ) : null}
 
         <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="p-id">ID Participant {editing ? "" : "(Opsional)"}</Label>
-            <Input
-              id="p-id"
-              placeholder="GNS-0009"
-              spellCheck={false}
-              value={formParticipantId}
-              onChange={(event) => setFormParticipantId(event.target.value)}
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="p-id">ID Participant {editing ? "" : "(Opsional)"}</Label>
+              <Input
+                id="p-id"
+                placeholder="GNS-09"
+                spellCheck={false}
+                value={formParticipantId}
+                onChange={(event) => setFormParticipantId(event.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="p-batch">Batch</Label>
+              <Input
+                id="p-batch"
+                type="number"
+                min={1}
+                max={999}
+                step={1}
+                placeholder="1"
+                value={formBatch}
+                onChange={(event) => setFormBatch(event.target.value)}
+                required
+              />
+            </div>
           </div>
 
           <div className="space-y-1.5">
@@ -710,7 +774,7 @@ function ParticipantsPage() {
         title={detailData ? detailData.participant.fullName : "Detail Participant"}
         description={
           detailData
-            ? `${detailData.participant.participantId} · ${detailData.participant.group} · ${detailData.participant.village}`
+            ? `${detailData.participant.participantId} · ${formatBatchLabel(detailData.participant.batch)} · ${detailData.participant.group} · ${detailData.participant.village}`
             : undefined
         }
         className="max-w-2xl"

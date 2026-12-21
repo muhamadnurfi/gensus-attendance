@@ -1,6 +1,35 @@
 import { z } from "zod";
 import type { AttendanceStatus, ParticipantStatus, SessionStatus } from "@/lib/db/schema";
 
+/**
+ * Formats a sequential positive number into GENSUS public Participant ID:
+ * 1 -> "GNS-01", 9 -> "GNS-09", 10 -> "GNS-10", 99 -> "GNS-99", 100 -> "GNS-100", 101 -> "GNS-101".
+ * Minimum 2 digits with no upper digit cap.
+ */
+export function formatParticipantId(sequenceNumber: number): string {
+  if (!Number.isInteger(sequenceNumber) || sequenceNumber < 1) {
+    throw new RangeError("Nomor urut Participant ID harus bilangan bulat positif (>= 1).");
+  }
+  return `GNS-${String(sequenceNumber).padStart(2, "0")}`;
+}
+
+/**
+ * Normalizes any GNS-<digits> input (e.g. "gns-1", "GNS-0009", "GNS-0100") to canonical
+ * "GNS-01", "GNS-09", "GNS-100" while leaving custom non-numeric operational prefixes intact.
+ */
+export function normalizeParticipantId(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^GNS-0*([1-9]\d*)$/i.exec(trimmed);
+  if (match?.[1]) {
+    return formatParticipantId(Number.parseInt(match[1], 10));
+  }
+  return trimmed.toUpperCase();
+}
+
+export function formatBatchLabel(batch: number): string {
+  return `Batch ${batch}`;
+}
+
 export const CreateParticipantInputSchema = z.object({
   participantId: z
     .string()
@@ -13,6 +42,12 @@ export const CreateParticipantInputSchema = z.object({
     .trim()
     .min(2, "Nama lengkap minimal 2 karakter.")
     .max(120, "Nama lengkap maksimal 120 karakter."),
+  batch: z.coerce
+    .number()
+    .int("Batch harus berupa angka bulat.")
+    .min(1, "Batch minimal 1.")
+    .max(999, "Batch maksimal 999.")
+    .default(1),
   group: z
     .string()
     .trim()
@@ -32,6 +67,12 @@ export const UpdateParticipantInputSchema = z.object({
     .trim()
     .min(2, "Nama lengkap minimal 2 karakter.")
     .max(120, "Nama lengkap maksimal 120 karakter."),
+  batch: z.coerce
+    .number()
+    .int("Batch harus berupa angka bulat.")
+    .min(1, "Batch minimal 1.")
+    .max(999, "Batch maksimal 999.")
+    .default(1),
   group: z
     .string()
     .trim()
@@ -40,13 +81,14 @@ export const UpdateParticipantInputSchema = z.object({
   village: z.string().trim().min(1, "Desa wajib diisi.").max(80, "Nama desa maksimal 80 karakter."),
 });
 
-export type CreateParticipantInput = z.infer<typeof CreateParticipantInputSchema>;
-export type UpdateParticipantInput = z.infer<typeof UpdateParticipantInputSchema>;
+export type CreateParticipantInput = z.input<typeof CreateParticipantInputSchema>;
+export type UpdateParticipantInput = z.input<typeof UpdateParticipantInputSchema>;
 
 export interface ParticipantRecord {
   id: string;
   participantId: string;
   fullName: string;
+  batch: number;
   group: string;
   village: string;
   qrToken: string;
@@ -57,6 +99,7 @@ export interface ParticipantRecord {
 
 export interface ParticipantListFilters {
   search?: string;
+  batch?: number;
   group?: string;
   village?: string;
   status?: ParticipantStatus;
@@ -70,6 +113,7 @@ export interface ParticipantListResult {
   page: number;
   pageSize: number;
   filterOptions: {
+    batches: number[];
     groups: string[];
     villages: string[];
   };

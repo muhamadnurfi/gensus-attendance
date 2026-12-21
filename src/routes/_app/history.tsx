@@ -226,7 +226,7 @@ function SessionHistoryPage() {
                 <th className="px-3 py-3 text-right">Excused</th>
                 <th className="px-3 py-3 text-right">Absent</th>
                 <th className="px-3 py-3 text-right">Rate</th>
-                <th className="px-3 py-3 text-right">Sampai Akhir</th>
+                <th className="px-3 py-3 text-right">Sampai Selesai</th>
                 <th className="px-4 py-3 text-right">Detail</th>
               </tr>
             </thead>

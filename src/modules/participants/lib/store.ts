@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, ne, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import {
   attendance,
@@ -14,6 +14,8 @@ import type { AuthenticatedActor } from "@/modules/auth-access/permissions";
 import {
   type CreateParticipantInput,
   CreateParticipantInputSchema,
+  formatParticipantId,
+  normalizeParticipantId,
   type ParticipantDetailResult,
   type ParticipantListFilters,
   type ParticipantListResult,
@@ -27,6 +29,7 @@ function mapParticipant(row: ParticipantRow): ParticipantRecord {
     id: row.id,
     participantId: row.participantId,
     fullName: row.fullName,
+    batch: row.batch,
     group: row.group,
     village: row.village,
     qrToken: row.qrToken,
@@ -44,7 +47,7 @@ async function generateNextParticipantId(db: Database): Promise<string> {
   const rows = await db.select({ participantId: participants.participantId }).from(participants);
   let maxNumber = 0;
   for (const row of rows) {
-    const match = /^GNS-(\d+)$/i.exec(row.participantId);
+    const match = /^GNS-0*([1-9]\d*)$/i.exec(row.participantId);
     if (match?.[1]) {
       const num = Number.parseInt(match[1], 10);
       if (num > maxNumber) {
@@ -52,7 +55,7 @@ async function generateNextParticipantId(db: Database): Promise<string> {
       }
     }
   }
-  return `GNS-${String(maxNumber + 1).padStart(4, "0")}`;
+  return formatParticipantId(maxNumber + 1);
 }
 
 export async function listParticipantsRepo(
@@ -65,6 +68,9 @@ export async function listParticipantsRepo(
 
   const conditions = [];
 
+  if (filters.batch !== undefined) {
+    conditions.push(eq(participants.batch, filters.batch));
+  }
   if (filters.group) {
     conditions.push(eq(participants.group, filters.group));
   }
@@ -84,26 +90,34 @@ export async function listParticipantsRepo(
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+  const numericIdSort = sql`CASE WHEN ${participants.participantId} ~ '^GNS-[0-9]+$' THEN CAST(SUBSTRING(${participants.participantId} FROM '^GNS-([0-9]+)$') AS INTEGER) ELSE 2147483647 END`;
 
-  const [totalRows, rows, distinctGroups, distinctVillages] = await Promise.all([
+  const [totalRows, rows, filterFacetRows] = await Promise.all([
     db.select({ value: count() }).from(participants).where(whereClause),
     db
       .select()
       .from(participants)
       .where(whereClause)
-      .orderBy(asc(participants.participantId), asc(participants.fullName))
+      .orderBy(asc(numericIdSort), asc(participants.participantId), asc(participants.fullName))
       .limit(pageSize)
       .offset(offset),
     db
-      .selectDistinct({ group: participants.group })
-      .from(participants)
-      .orderBy(asc(participants.group)),
-    db
-      .selectDistinct({ village: participants.village })
-      .from(participants)
-      .orderBy(asc(participants.village)),
+      .selectDistinct({
+        batch: participants.batch,
+        group: participants.group,
+        village: participants.village,
+      })
+      .from(participants),
   ]);
   const [totalRow] = totalRows;
+
+  const batches = Array.from(new Set(filterFacetRows.map((r) => r.batch))).sort((a, b) => a - b);
+  const groups = Array.from(new Set(filterFacetRows.map((r) => r.group))).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const villages = Array.from(new Set(filterFacetRows.map((r) => r.village))).sort((a, b) =>
+    a.localeCompare(b),
+  );
 
   return {
     items: rows.map(mapParticipant),
@@ -111,8 +125,9 @@ export async function listParticipantsRepo(
     page,
     pageSize,
     filterOptions: {
-      groups: distinctGroups.map((r) => r.group),
-      villages: distinctVillages.map((r) => r.village),
+      batches,
+      groups,
+      villages,
     },
   };
 }
@@ -192,7 +207,9 @@ export async function createParticipantRepo(
   const data = parsed.data;
 
   return db.transaction(async (tx) => {
-    const operationalId = data.participantId ?? (await generateNextParticipantId(tx));
+    const operationalId = data.participantId
+      ? normalizeParticipantId(data.participantId)
+      : await generateNextParticipantId(tx);
 
     const [existing] = await tx
       .select({ id: participants.id })
@@ -209,6 +226,7 @@ export async function createParticipantRepo(
       .values({
         participantId: operationalId,
         fullName: data.fullName,
+        batch: data.batch,
         group: data.group,
         village: data.village,
         qrToken: generateQrToken(),
@@ -232,6 +250,7 @@ export async function createParticipantRepo(
       afterValue: {
         participantId: created.participantId,
         fullName: created.fullName,
+        batch: created.batch,
         group: created.group,
         village: created.village,
         status: created.status,
@@ -262,21 +281,24 @@ export async function updateParticipantRepo(
       throw new NotFoundError("Participant tidak ditemukan.");
     }
 
+    const normalizedId = normalizeParticipantId(data.participantId);
+
     const [duplicate] = await tx
       .select({ id: participants.id })
       .from(participants)
-      .where(and(eq(participants.participantId, data.participantId), ne(participants.id, id)))
+      .where(and(eq(participants.participantId, normalizedId), ne(participants.id, id)))
       .limit(1);
 
     if (duplicate) {
-      throw new DuplicateRecordError(`ID Participant "${data.participantId}" sudah digunakan.`);
+      throw new DuplicateRecordError(`ID Participant "${normalizedId}" sudah digunakan.`);
     }
 
     const [updated] = await tx
       .update(participants)
       .set({
-        participantId: data.participantId,
+        participantId: normalizedId,
         fullName: data.fullName,
+        batch: data.batch,
         group: data.group,
         village: data.village,
         updatedAt: new Date(),
@@ -299,12 +321,14 @@ export async function updateParticipantRepo(
       beforeValue: {
         participantId: existing.participantId,
         fullName: existing.fullName,
+        batch: existing.batch,
         group: existing.group,
         village: existing.village,
       },
       afterValue: {
         participantId: updated.participantId,
         fullName: updated.fullName,
+        batch: updated.batch,
         group: updated.group,
         village: updated.village,
       },
@@ -437,6 +461,7 @@ export async function deleteParticipantRepo(
       beforeValue: {
         participantId: existing.participantId,
         fullName: existing.fullName,
+        batch: existing.batch,
         group: existing.group,
         village: existing.village,
       },

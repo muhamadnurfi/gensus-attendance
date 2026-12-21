@@ -152,8 +152,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
       .values([
         {
           id: DEV_SEED_IDS.participants.p1,
-          participantId: "GNS-0001",
+          participantId: "GNS-01",
           fullName: "Ahmad Fauzan",
+          batch: 1,
           group: "Remaja",
           village: "Desa Utara",
           qrToken: "qr-dev-gns-0001-v1",
@@ -161,8 +162,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p2,
-          participantId: "GNS-0002",
+          participantId: "GNS-02",
           fullName: "Siti Aisyah",
+          batch: 1,
           group: "Remaja",
           village: "Desa Utara",
           qrToken: "qr-dev-gns-0002-v1",
@@ -170,8 +172,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p3,
-          participantId: "GNS-0003",
+          participantId: "GNS-03",
           fullName: "Budi Santoso",
+          batch: 1,
           group: "Praremaja",
           village: "Desa Selatan",
           qrToken: "qr-dev-gns-0003-v1",
@@ -179,8 +182,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p4,
-          participantId: "GNS-0004",
+          participantId: "GNS-04",
           fullName: "Nadia Rahma",
+          batch: 1,
           group: "Praremaja",
           village: "Desa Selatan",
           qrToken: "qr-dev-gns-0004-v1",
@@ -188,8 +192,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p5,
-          participantId: "GNS-0005",
+          participantId: "GNS-05",
           fullName: "Rizki Pratama",
+          batch: 1,
           group: "Muda-Mudi",
           village: "Desa Barat",
           qrToken: "qr-dev-gns-0005-v1",
@@ -197,8 +202,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p6,
-          participantId: "GNS-0006",
+          participantId: "GNS-06",
           fullName: "Dewi Lestari",
+          batch: 1,
           group: "Muda-Mudi",
           village: "Desa Barat",
           qrToken: "qr-dev-gns-0006-v1",
@@ -206,8 +212,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p7,
-          participantId: "GNS-0007",
+          participantId: "GNS-07",
           fullName: "Hafiz Ramadhan",
+          batch: 1,
           group: "Caberawit",
           village: "Desa Utara",
           qrToken: "qr-dev-gns-0007-v1",
@@ -215,8 +222,9 @@ export async function seedDevelopmentData(db: Database): Promise<SeedSummary> {
         },
         {
           id: DEV_SEED_IDS.participants.p8Inactive,
-          participantId: "GNS-0008",
+          participantId: "GNS-08",
           fullName: "Fajar Hidayat (Nonaktif)",
+          batch: 1,
           group: "Remaja",
           village: "Desa Selatan",
           qrToken: "qr-dev-gns-0008-v1",

@@ -91,7 +91,7 @@ describe("Stage 6 — Session History & Monthly Recap (PRD Sections 14 & 15)", (
     const recap = await getMonthlyRecap(conn.db, ADMIN, { month: 12, year: 2026 });
     expect(recap.sessions.length).toBe(5); // ongoing, scheduled, and cancelled all excluded!
 
-    const p1Row = recap.rows.find((r) => r.participantId === "GNS-0001");
+    const p1Row = recap.rows.find((r) => r.participantId === "GNS-01");
     expect(p1Row).toBeDefined();
     expect(p1Row?.totalSessions).toBe(5);
     expect(p1Row?.totalPresent).toBe(3);
@@ -100,8 +100,8 @@ describe("Stage 6 — Session History & Monthly Recap (PRD Sections 14 & 15)", (
     expect(p1Row?.totalAbsent).toBe(0);
     expect(p1Row?.attendanceRate).toBe(60);
 
-    // Inactive participant (GNS-0008) still appears because they attended the 1st completed session (PRD 9.4)
-    const inactiveRow = recap.rows.find((r) => r.participantId === "GNS-0008");
+    // Inactive participant (GNS-08) still appears because they attended the 1st completed session (PRD 9.4)
+    const inactiveRow = recap.rows.find((r) => r.participantId === "GNS-08");
     expect(inactiveRow).toBeDefined();
     expect(inactiveRow?.totalSessions).toBe(1);
     expect(inactiveRow?.attendanceRate).toBe(100);
@@ -113,7 +113,7 @@ describe("Stage 6 — Session History & Monthly Recap (PRD Sections 14 & 15)", (
     expect(emptyMonth.summary.overallAttendanceRate).toBeNull();
     expect(emptyMonth.rows.every((r) => r.attendanceRate === null)).toBe(true);
     // Inactive participant without records in Jan 2026 should not appear in Jan 2026
-    expect(emptyMonth.rows.some((r) => r.participantId === "GNS-0008")).toBe(false);
+    expect(emptyMonth.rows.some((r) => r.participantId === "GNS-08")).toBe(false);
 
     // Filter by village & attendanceStatus in Dec 2026
     const filtered = await getMonthlyRecap(conn.db, ADMIN, {
@@ -123,6 +123,6 @@ describe("Stage 6 — Session History & Monthly Recap (PRD Sections 14 & 15)", (
       attendanceStatus: "sick",
     });
     expect(filtered.rows.length).toBe(1);
-    expect(filtered.rows[0]?.participantId).toBe("GNS-0004");
+    expect(filtered.rows[0]?.participantId).toBe("GNS-04");
   });
 });

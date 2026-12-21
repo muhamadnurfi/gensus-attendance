@@ -28,6 +28,13 @@ export interface CreateAuthOptions {
 
 const DEFAULT_DEV_SECRET = "gensus-local-dev-secret-change-me-at-least-32-chars";
 
+/**
+ * Maximum authenticated session lifetime (12 hours).
+ * Enforced server-side via Better Auth cookie + `auth_sessions.expires_at` with session refresh disabled
+ * so users must re-authenticate once 12 hours have elapsed.
+ */
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
+
 function resolveAuthSecret(env: Pick<RuntimeEnv, "appEnv" | "betterAuthSecret">): string {
   if (env.betterAuthSecret && env.betterAuthSecret.length >= 32) {
     return env.betterAuthSecret;
@@ -97,8 +104,9 @@ export function createBetterAuthInstance(
       },
     },
     session: {
-      expiresIn: 60 * 60 * 24 * 7, // 7 days
-      updateAge: 60 * 60 * 24, // refresh daily
+      expiresIn: SESSION_MAX_AGE_SECONDS, // 12 hours maximum lifetime
+      updateAge: SESSION_MAX_AGE_SECONDS,
+      disableSessionRefresh: true,
     },
     advanced: {
       database: {

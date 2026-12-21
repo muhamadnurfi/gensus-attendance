@@ -19,9 +19,9 @@ const PREVIEW_BARS = [
 ];
 
 const PREVIEW_CHECKINS = [
-  { code: "GNS-0014", label: "QR Verified · Remaja", time: "19:02 WIB" },
-  { code: "GNS-0027", label: "QR Verified · Muda-Mudi", time: "19:04 WIB" },
-  { code: "GNS-0031", label: "Closing Roll Call · Sampai Akhir", time: "20:55 WIB" },
+  { code: "GNS-14", label: "QR Verified · Remaja", time: "19:02 WIB" },
+  { code: "GNS-27", label: "QR Verified · Muda-Mudi", time: "19:04 WIB" },
+  { code: "GNS-31", label: "Closing Roll Call · Sampai Selesai", time: "20:55 WIB" },
 ];
 
 /**

@@ -1,6 +1,6 @@
 import { desc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { auditLogs, authUsers } from "@/lib/db/schema";
+import { auditLogs, authSessions, authUsers } from "@/lib/db/schema";
 import { DEV_SEED_CREDENTIALS, DEV_SEED_IDS, seedDevelopmentData } from "@/lib/db/seed";
 import { createTestDb, type TestDatabaseConnection } from "@/lib/db/test-db";
 import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
@@ -11,6 +11,7 @@ import {
   hashPassword,
   PBKDF2_ITERATIONS,
   requireAuthenticatedActor,
+  SESSION_MAX_AGE_SECONDS,
   verifyPassword,
 } from "../server";
 
@@ -174,6 +175,72 @@ describe("auth-access Better Auth integration, account status, and audit trail",
         includeTanStackCookies: false,
       }),
     ).rejects.toThrow(UnauthorizedError);
+  });
+
+  it("enforces 12-hour maximum session lifetime and requires re-login after expiration", async () => {
+    expect(SESSION_MAX_AGE_SECONDS).toBe(12 * 60 * 60);
+
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+    const beforeSignIn = Date.now();
+    const signInResponse = await auth.api.signInUsername({
+      body: {
+        username: DEV_SEED_CREDENTIALS.admin.username,
+        password: DEV_SEED_CREDENTIALS.admin.password,
+      },
+      asResponse: true,
+    });
+    expect(signInResponse.status).toBe(200);
+
+    const setCookie = signInResponse.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain(`Max-Age=${SESSION_MAX_AGE_SECONDS}`);
+
+    const sessionHeaders = new Headers({ cookie: setCookie });
+
+    // Confirm persisted expiresAt is strictly ~12 hours from creation
+    const [sessionRow] = await conn.db
+      .select()
+      .from(authSessions)
+      .where(eq(authSessions.userId, DEV_SEED_IDS.adminUserId))
+      .orderBy(desc(authSessions.createdAt))
+      .limit(1);
+    expect(sessionRow).toBeDefined();
+    const lifetimeMs = (sessionRow?.expiresAt.getTime() ?? 0) - beforeSignIn;
+    expect(lifetimeMs).toBeGreaterThanOrEqual((SESSION_MAX_AGE_SECONDS - 60) * 1000);
+    expect(lifetimeMs).toBeLessThanOrEqual((SESSION_MAX_AGE_SECONDS + 60) * 1000);
+
+    // Simulate session expiration in PostgreSQL -> server MUST reject immediately
+    await conn.db
+      .update(authSessions)
+      .set({ expiresAt: new Date(Date.now() - 1_000) })
+      .where(eq(authSessions.id, sessionRow?.id ?? ""));
+
+    await expect(
+      getAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, { includeTanStackCookies: false }),
+    ).resolves.toBeNull();
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, sessionHeaders, undefined, {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(UnauthorizedError);
+
+    // Re-login issues a fresh valid 12-hour session
+    const reloginResponse = await auth.api.signInUsername({
+      body: {
+        username: DEV_SEED_CREDENTIALS.admin.username,
+        password: DEV_SEED_CREDENTIALS.admin.password,
+      },
+      asResponse: true,
+    });
+    expect(reloginResponse.status).toBe(200);
+    const freshHeaders = new Headers({ cookie: reloginResponse.headers.get("set-cookie") ?? "" });
+    const reauthedActor = await requireAuthenticatedActor(
+      conn.db,
+      TEST_ENV,
+      freshHeaders,
+      undefined,
+      { includeTanStackCookies: false },
+    );
+    expect(reauthedActor.email).toBe("admin@gensus.local");
   });
 
   it("rejects public sign-up (PRD 7.3 — no public Admin or Committee registration)", async () => {
