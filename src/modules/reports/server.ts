@@ -1,9 +1,12 @@
 import type { Database } from "@/lib/db";
 import { type AuthenticatedActor, assertPermission } from "@/modules/auth-access/permissions";
+import { queryDailyReport } from "./lib/daily-report";
 import { queryAdminDashboard, queryPanitiaDashboard } from "./lib/dashboard";
 import { queryMonthlyRecap, querySessionHistory } from "./lib/recap";
 import type {
   AdminDashboardData,
+  DailyReportFilters,
+  DailyReportResult,
   MonthlyRecapFilters,
   MonthlyRecapResult,
   PanitiaDashboardData,
@@ -44,4 +47,14 @@ export async function getMonthlyRecap(
 ): Promise<MonthlyRecapResult> {
   assertPermission(actor, "report:read");
   return queryMonthlyRecap(db, filters);
+}
+
+export async function getDailyReport(
+  db: Database,
+  actor: AuthenticatedActor,
+  filters?: DailyReportFilters,
+  now?: Date,
+): Promise<DailyReportResult> {
+  assertPermission(actor, "report:read");
+  return queryDailyReport(db, filters, now);
 }

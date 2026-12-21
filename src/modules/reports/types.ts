@@ -160,3 +160,71 @@ export interface MonthlyRecapResult {
     villages: string[];
   };
 }
+
+/* --- Daily Report (Laporan Harian) --- */
+
+export interface DailyReportFilters {
+  /** Calendar date in YYYY-MM-DD (Asia/Jakarta). If omitted, resolves to latest non-cancelled session date (or today). */
+  date?: string;
+  /** Optional session UUID when multiple sessions occur on the same date or for direct session selection. */
+  sessionId?: string;
+  participantSearch?: string;
+  group?: string;
+  village?: string;
+  attendanceStatus?: AttendanceStatus;
+}
+
+export interface DailyReportActiveFilters {
+  participantSearch?: string;
+  group?: string;
+  village?: string;
+  attendanceStatus?: AttendanceStatus;
+}
+
+export interface DailyReportSessionOption {
+  id: string;
+  sessionName: string;
+  sessionDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  status: SessionStatus;
+}
+
+export interface DailyReportRow {
+  participantUuid: string;
+  participantId: string;
+  fullName: string;
+  group: string | null;
+  village: string;
+  participantStatus: ParticipantStatus;
+  attendanceStatus: AttendanceStatus;
+  /** Meaningful only when attendanceStatus === "present"; otherwise always null. */
+  stayedUntilEnd: boolean | null;
+  recordedAt: string | null;
+}
+
+export interface DailyReportSummary {
+  totalParticipants: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  stayedTrue: number;
+  stayedFalse: number;
+  stayedUnconfirmed: number;
+  attendanceRate: number | null;
+}
+
+export interface DailyReportResult {
+  date: string;
+  dateLabel: string;
+  sessionsOnDate: DailyReportSessionOption[];
+  selectedSession: DailyReportSessionOption | null;
+  availableDates: string[];
+  rows: DailyReportRow[];
+  summary: DailyReportSummary;
+  filterOptions: {
+    groups: string[];
+    villages: string[];
+  };
+}

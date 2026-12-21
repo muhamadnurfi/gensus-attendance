@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppAuditLogsRouteImport } from './routes/_app/audit-logs'
 import { Route as AppCommitteesRouteImport } from './routes/_app/committees'
+import { Route as AppDailyReportRouteImport } from './routes/_app/daily-report'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppHistoryRouteImport } from './routes/_app/history'
 import { Route as AppParticipantsRouteImport } from './routes/_app/participants'
@@ -45,6 +46,11 @@ const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
 const AppCommitteesRoute = AppCommitteesRouteImport.update({
   id: '/committees',
   path: '/committees',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDailyReportRoute = AppDailyReportRouteImport.update({
+  id: '/daily-report',
+  path: '/daily-report',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/committees': typeof AppCommitteesRoute
+  '/daily-report': typeof AppDailyReportRoute
   '/dashboard': typeof AppDashboardRoute
   '/history': typeof AppHistoryRoute
   '/participants': typeof AppParticipantsRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/committees': typeof AppCommitteesRoute
+  '/daily-report': typeof AppDailyReportRoute
   '/dashboard': typeof AppDashboardRoute
   '/history': typeof AppHistoryRoute
   '/participants': typeof AppParticipantsRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_app/audit-logs': typeof AppAuditLogsRoute
   '/_app/committees': typeof AppCommitteesRoute
+  '/_app/daily-report': typeof AppDailyReportRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/history': typeof AppHistoryRoute
   '/_app/participants': typeof AppParticipantsRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/audit-logs'
     | '/committees'
+    | '/daily-report'
     | '/dashboard'
     | '/history'
     | '/participants'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/audit-logs'
     | '/committees'
+    | '/daily-report'
     | '/dashboard'
     | '/history'
     | '/participants'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_app/audit-logs'
     | '/_app/committees'
+    | '/_app/daily-report'
     | '/_app/dashboard'
     | '/_app/history'
     | '/_app/participants'
@@ -221,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/committees'
       fullPath: '/committees'
       preLoaderRoute: typeof AppCommitteesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/daily-report': {
+      id: '/_app/daily-report'
+      path: '/daily-report'
+      fullPath: '/daily-report'
+      preLoaderRoute: typeof AppDailyReportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/dashboard': {
@@ -285,6 +304,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAuditLogsRoute: typeof AppAuditLogsRoute
   AppCommitteesRoute: typeof AppCommitteesRoute
+  AppDailyReportRoute: typeof AppDailyReportRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppHistoryRoute: typeof AppHistoryRoute
   AppParticipantsRoute: typeof AppParticipantsRoute
@@ -296,6 +316,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAuditLogsRoute: AppAuditLogsRoute,
   AppCommitteesRoute: AppCommitteesRoute,
+  AppDailyReportRoute: AppDailyReportRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppHistoryRoute: AppHistoryRoute,
   AppParticipantsRoute: AppParticipantsRoute,

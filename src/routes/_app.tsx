@@ -9,6 +9,7 @@ import {
 import {
   BarChart3,
   CalendarDays,
+  ClipboardList,
   History,
   LayoutDashboard,
   LogOut,
@@ -94,6 +95,12 @@ function AuthenticatedAppLayout() {
       to: "/history" as const,
       label: "Session History",
       icon: History,
+      visible: true,
+    },
+    {
+      to: "/daily-report" as const,
+      label: "Daily Report",
+      icon: ClipboardList,
       visible: true,
     },
     {
