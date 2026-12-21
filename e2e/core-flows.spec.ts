@@ -58,7 +58,7 @@ test.describe("Core GENSUS End-to-End Workflows (PRD 8–16)", () => {
     await gotoApp(page, "/committees");
     await expect(page.getByRole("heading", { name: "Committee Management" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "admin@gensus.local" })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "panitia1@gensus.local" })).toBeVisible();
+    await expect(page.locator("tbody tr", { hasText: /panitia/i }).first()).toBeVisible();
 
     await logout(page);
   });

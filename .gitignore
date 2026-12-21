@@ -14,10 +14,16 @@ worker-configuration.d.ts
 .env
 .env.*
 .dev-secrets
+.prod-secrets
 .dev.vars
 .dev.vars.*
 !.env.example
+!.env.prod.example
 !.dev.vars.example
+
+# Local Data Migration & Participant Exports (NEVER commit real participant data)
+data/migration/*.csv
+data/**/*.csv
 
 # Testing & Coverage
 coverage/

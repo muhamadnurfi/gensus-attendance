@@ -1,9 +1,18 @@
 import { expect, type Page } from "@playwright/test";
 
 export const E2E_ACCOUNTS = {
-  admin: { username: "admin", password: "Admin1234!" },
-  panitia: { username: "panitia1", password: "Panitia1234!" },
-  panitiaInactive: { username: "panitia2", password: "Panitia1234!" },
+  admin: {
+    username: process.env.E2E_ADMIN_USERNAME ?? "admin",
+    password: process.env.E2E_ADMIN_PASSWORD ?? "Admin1234!",
+  },
+  panitia: {
+    username: process.env.E2E_PANITIA_USERNAME ?? "panitia1",
+    password: process.env.E2E_PANITIA_PASSWORD ?? "Panitia1234!",
+  },
+  panitiaInactive: {
+    username: process.env.E2E_PANITIA_INACTIVE_USERNAME ?? "panitia2",
+    password: process.env.E2E_PANITIA_INACTIVE_PASSWORD ?? "Panitia1234!",
+  },
 } as const;
 
 export async function waitForAppHydrated(page: Page): Promise<void> {

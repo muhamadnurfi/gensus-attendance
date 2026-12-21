@@ -9,13 +9,14 @@ export default defineConfig(({ mode }) => {
   const localEnv = isLocalDevServer ? loadEnv(mode ?? "development", process.cwd(), "") : {};
   const localConnectionString =
     process.env.DATABASE_URL || localEnv.DATABASE_URL || "postgresql://localhost:5432/gensus_dev";
+  const prodHyperdriveId = process.env.CLOUDFLARE_PROD_HYPERDRIVE_ID?.trim() || undefined;
 
   return {
     worker: {
       name: isProd ? "gensus-attendance-prod" : "gensus-attendance-dev",
       compatibilityDate: "2026-12-16",
       compatibilityFlags: ["nodejs_compat"],
-      entrypoint: "@tanstack/react-start/server-entry",
+      entrypoint: "./src/server.ts",
       observability: {
         enabled: true,
       },
@@ -31,7 +32,13 @@ export default defineConfig(({ mode }) => {
                 ...(isLocalDevServer ? { dev: { connectionString: localConnectionString } } : {}),
               }),
             }
-          : {}),
+          : prodHyperdriveId
+            ? {
+                HYPERDRIVE: bindings.hyperdrive({
+                  id: prodHyperdriveId,
+                }),
+              }
+            : {}),
       },
     },
   };

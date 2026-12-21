@@ -113,7 +113,7 @@ export function createBetterAuthInstance(
         generateId: () => crypto.randomUUID(),
       },
       ipAddress: {
-        ipAddressHeaders: ["cf-connecting-ip"],
+        ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
       },
     },
     plugins,

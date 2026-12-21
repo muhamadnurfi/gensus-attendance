@@ -10,6 +10,12 @@ test("redirects unauthenticated visitors to login and exposes health endpoint", 
 
   const healthResponse = await request.get("/api/health");
   expect(healthResponse.ok()).toBe(true);
+  expect(healthResponse.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(healthResponse.headers()["x-frame-options"]).toBe("DENY");
+  expect(healthResponse.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(healthResponse.headers()["permissions-policy"]).toBe(
+    "camera=(self), microphone=(), geolocation=()",
+  );
   const body = await healthResponse.json();
   expect(body.app).toBe("gensus-attendance");
 });
