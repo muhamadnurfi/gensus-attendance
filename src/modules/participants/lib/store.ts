@@ -162,13 +162,30 @@ export async function getParticipantDetailRepo(
       stayedUntilEnd: attendance.stayedUntilEnd,
       recordedAt: attendance.recordedAt,
     })
-    .from(attendance)
-    .innerJoin(sessions, eq(attendance.sessionId, sessions.id))
-    .where(eq(attendance.participantId, id))
+    .from(sessionParticipants)
+    .innerJoin(sessions, eq(sessionParticipants.sessionId, sessions.id))
+    .leftJoin(
+      attendance,
+      and(
+        eq(attendance.sessionId, sessionParticipants.sessionId),
+        eq(attendance.participantId, sessionParticipants.participantId),
+      ),
+    )
+    .where(eq(sessionParticipants.participantId, id))
     .orderBy(desc(sessions.sessionDate), desc(sessions.startTime));
 
+  const normalizedRows = rows.map((r) => {
+    const attendanceStatus = r.attendanceStatus ?? "absent";
+    return {
+      ...r,
+      attendanceStatus,
+      stayedUntilEnd: attendanceStatus === "present" ? r.stayedUntilEnd : null,
+      recordedAt: r.recordedAt ? r.recordedAt.toISOString() : null,
+    };
+  });
+
   // PRD 5.9: Only completed sessions count in Attendance Rate denominator.
-  const completedRows = rows.filter((r) => r.sessionStatus === "completed");
+  const completedRows = normalizedRows.filter((r) => r.sessionStatus === "completed");
   const present = completedRows.filter((r) => r.attendanceStatus === "present").length;
   const sick = completedRows.filter((r) => r.attendanceStatus === "sick").length;
   const excused = completedRows.filter((r) => r.attendanceStatus === "excused").length;
@@ -191,10 +208,7 @@ export async function getParticipantDetailRepo(
       stayedUntilEnd,
       attendanceRate,
     },
-    history: rows.map((r) => ({
-      ...r,
-      recordedAt: r.recordedAt.toISOString(),
-    })),
+    history: normalizedRows,
   };
 }
 

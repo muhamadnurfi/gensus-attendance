@@ -78,7 +78,7 @@ export interface SessionListResult {
 }
 
 export interface SessionDetailParticipantRow {
-  attendanceId: string;
+  attendanceId: string | null;
   participantUuid: string;
   participantId: string;
   fullName: string;
@@ -87,7 +87,7 @@ export interface SessionDetailParticipantRow {
   participantStatus: ParticipantStatus;
   attendanceStatus: AttendanceStatus;
   stayedUntilEnd: boolean | null;
-  recordedAt: string;
+  recordedAt: string | null;
 }
 
 export interface SessionDetailFilters {

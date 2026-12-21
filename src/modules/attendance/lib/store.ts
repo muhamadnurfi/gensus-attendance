@@ -107,31 +107,48 @@ export async function recordQrAttendanceRepo(
       );
     }
 
-    if (!existingAttendance) {
-      throw new NotFoundError("Record attendance Participant pada Session ini tidak ditemukan.");
-    }
-
-    if (existingAttendance.attendanceStatus === "present") {
+    if (existingAttendance?.attendanceStatus === "present") {
       throw new AttendanceConflictError(
         `${participantRow.fullName} (${participantRow.participantId}) sudah tercatat Present pada Session ini.`,
       );
     }
 
     const now = new Date();
-    // Atomic conditional update prevents concurrent QR scan race conditions.
-    const [updated] = await tx
-      .update(attendance)
-      .set({
-        attendanceStatus: "present",
-        stayedUntilEnd: null,
-        recordedBy: actor.id,
-        recordedAt: now,
-        updatedAt: now,
-      })
-      .where(
-        and(eq(attendance.id, existingAttendance.id), ne(attendance.attendanceStatus, "present")),
-      )
-      .returning();
+    let updated: typeof attendance.$inferSelect | undefined;
+
+    if (!existingAttendance) {
+      // Enrolled in session_participants with no attendance row yet (virtual Absent) -> insert Present atomically.
+      const [inserted] = await tx
+        .insert(attendance)
+        .values({
+          sessionId,
+          participantId: participantRow.id,
+          attendanceStatus: "present",
+          stayedUntilEnd: null,
+          recordedBy: actor.id,
+          recordedAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning();
+      updated = inserted;
+    } else {
+      // Atomic conditional update prevents concurrent QR scan race conditions.
+      const [modified] = await tx
+        .update(attendance)
+        .set({
+          attendanceStatus: "present",
+          stayedUntilEnd: null,
+          recordedBy: actor.id,
+          recordedAt: now,
+          updatedAt: now,
+        })
+        .where(
+          and(eq(attendance.id, existingAttendance.id), ne(attendance.attendanceStatus, "present")),
+        )
+        .returning();
+      updated = modified;
+    }
 
     if (!updated) {
       throw new AttendanceConflictError(
@@ -148,8 +165,8 @@ export async function recordQrAttendanceRepo(
       targetId: updated.id,
       summary: `QR Attendance: ${participantRow.participantId} (${participantRow.fullName}) tercatat Present pada "${sessionRow.sessionName}"`,
       beforeValue: {
-        attendanceStatus: existingAttendance.attendanceStatus,
-        stayedUntilEnd: existingAttendance.stayedUntilEnd,
+        attendanceStatus: existingAttendance?.attendanceStatus ?? "absent",
+        stayedUntilEnd: existingAttendance?.stayedUntilEnd ?? null,
       },
       afterValue: {
         attendanceStatus: updated.attendanceStatus,
@@ -189,15 +206,23 @@ export async function updateAttendanceStatusRepo(
     const [joined] = await tx
       .select({
         sessionRow: sessions,
+        enrolledRow: sessionParticipants,
         attendanceRow: attendance,
         participant: participants,
       })
       .from(sessions)
       .leftJoin(
+        sessionParticipants,
+        and(
+          eq(sessionParticipants.sessionId, sessions.id),
+          eq(sessionParticipants.participantId, participantUuid),
+        ),
+      )
+      .leftJoin(participants, eq(participants.id, sessionParticipants.participantId))
+      .leftJoin(
         attendance,
         and(eq(attendance.sessionId, sessions.id), eq(attendance.participantId, participantUuid)),
       )
-      .leftJoin(participants, eq(participants.id, attendance.participantId))
       .where(eq(sessions.id, sessionId))
       .limit(1);
 
@@ -205,7 +230,7 @@ export async function updateAttendanceStatusRepo(
       throw new NotFoundError("Session tidak ditemukan.");
     }
 
-    const { sessionRow, attendanceRow: existing, participant } = joined;
+    const { sessionRow, enrolledRow, attendanceRow: existing, participant } = joined;
 
     if (sessionRow.status === "cancelled") {
       throw new InvalidSessionStateError(
@@ -219,21 +244,25 @@ export async function updateAttendanceStatusRepo(
       );
     }
 
-    if (!existing || !participant) {
+    if (!enrolledRow || !participant) {
       throw new NotFoundError("Participant tidak terdaftar pada Session ini.");
     }
+
+    const previousStatus = existing?.attendanceStatus ?? "absent";
+    const previousStayed = existing?.stayedUntilEnd ?? null;
 
     // PRD 11.5 & 13.3:
     // - Changing status away from Present resets stayedUntilEnd to NULL.
     // - Changing status to Present never auto-sets TRUE or FALSE (stays NULL until confirmed).
     const nextStayedUntilEnd =
       attendanceStatus === "present"
-        ? existing.attendanceStatus === "present"
-          ? existing.stayedUntilEnd
+        ? previousStatus === "present"
+          ? previousStayed
           : null
         : null;
 
     if (
+      existing &&
       existing.attendanceStatus === attendanceStatus &&
       existing.stayedUntilEnd === nextStayedUntilEnd
     ) {
@@ -252,17 +281,40 @@ export async function updateAttendanceStatusRepo(
     }
 
     const now = new Date();
-    const [updated] = await tx
-      .update(attendance)
-      .set({
-        attendanceStatus,
-        stayedUntilEnd: nextStayedUntilEnd,
-        recordedBy: actor.id,
-        recordedAt: attendanceStatus === "present" ? now : existing.recordedAt,
-        updatedAt: now,
-      })
-      .where(eq(attendance.id, existing.id))
-      .returning();
+    const [updated] = existing
+      ? await tx
+          .update(attendance)
+          .set({
+            attendanceStatus,
+            stayedUntilEnd: nextStayedUntilEnd,
+            recordedBy: actor.id,
+            recordedAt: attendanceStatus === "present" ? now : existing.recordedAt,
+            updatedAt: now,
+          })
+          .where(eq(attendance.id, existing.id))
+          .returning()
+      : await tx
+          .insert(attendance)
+          .values({
+            sessionId,
+            participantId: participantUuid,
+            attendanceStatus,
+            stayedUntilEnd: nextStayedUntilEnd,
+            recordedBy: actor.id,
+            recordedAt: now,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: [attendance.sessionId, attendance.participantId],
+            set: {
+              attendanceStatus,
+              stayedUntilEnd: nextStayedUntilEnd,
+              recordedBy: actor.id,
+              recordedAt: attendanceStatus === "present" ? now : attendance.recordedAt,
+              updatedAt: now,
+            },
+          })
+          .returning();
 
     if (!updated) {
       throw new NotFoundError("Record attendance tidak ditemukan.");
@@ -275,10 +327,10 @@ export async function updateAttendanceStatusRepo(
       action: sessionRow.status === "completed" ? "ATTENDANCE_UPDATE" : "ATTENDANCE_STATUS",
       targetType: "attendance",
       targetId: updated.id,
-      summary: `Mengubah Attendance ${participant.participantId} (${participant.fullName}) pada "${sessionRow.sessionName}" dari ${existing.attendanceStatus} ke ${updated.attendanceStatus}`,
+      summary: `Mengubah Attendance ${participant.participantId} (${participant.fullName}) pada "${sessionRow.sessionName}" dari ${previousStatus} ke ${updated.attendanceStatus}`,
       beforeValue: {
-        attendanceStatus: existing.attendanceStatus,
-        stayedUntilEnd: existing.stayedUntilEnd,
+        attendanceStatus: previousStatus,
+        stayedUntilEnd: previousStayed,
       },
       afterValue: {
         attendanceStatus: updated.attendanceStatus,
@@ -320,15 +372,23 @@ export async function updateStayedUntilEndRepo(
     const [joined] = await tx
       .select({
         sessionRow: sessions,
+        enrolledRow: sessionParticipants,
         attendanceRow: attendance,
         participant: participants,
       })
       .from(sessions)
       .leftJoin(
+        sessionParticipants,
+        and(
+          eq(sessionParticipants.sessionId, sessions.id),
+          eq(sessionParticipants.participantId, participantUuid),
+        ),
+      )
+      .leftJoin(participants, eq(participants.id, sessionParticipants.participantId))
+      .leftJoin(
         attendance,
         and(eq(attendance.sessionId, sessions.id), eq(attendance.participantId, participantUuid)),
       )
-      .leftJoin(participants, eq(participants.id, attendance.participantId))
       .where(eq(sessions.id, sessionId))
       .limit(1);
 
@@ -336,7 +396,7 @@ export async function updateStayedUntilEndRepo(
       throw new NotFoundError("Session tidak ditemukan.");
     }
 
-    const { sessionRow, attendanceRow: existing, participant } = joined;
+    const { sessionRow, enrolledRow, attendanceRow: existing, participant } = joined;
 
     if (sessionRow.status === "scheduled" || sessionRow.status === "cancelled") {
       throw new InvalidSessionStateError(
@@ -350,12 +410,12 @@ export async function updateStayedUntilEndRepo(
       );
     }
 
-    if (!existing || !participant) {
+    if (!enrolledRow || !participant) {
       throw new NotFoundError("Participant tidak terdaftar pada Session ini.");
     }
 
     // PRD 13.3: Stayed Until the End applies ONLY to Present participants.
-    if (existing.attendanceStatus !== "present") {
+    if (existing?.attendanceStatus !== "present") {
       throw new ValidationError(
         "Stayed Until the End hanya berlaku untuk Participant dengan status Present.",
       );

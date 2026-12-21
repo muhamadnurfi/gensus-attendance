@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, lte, or } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import {
   attendance,
@@ -68,12 +68,19 @@ async function computeCountsBySessionIds(
 
   const rows = await db
     .select({
-      sessionId: attendance.sessionId,
+      sessionId: sessionParticipants.sessionId,
       status: attendance.attendanceStatus,
       stayedUntilEnd: attendance.stayedUntilEnd,
     })
-    .from(attendance)
-    .where(inArray(attendance.sessionId, sessionIds));
+    .from(sessionParticipants)
+    .leftJoin(
+      attendance,
+      and(
+        eq(attendance.sessionId, sessionParticipants.sessionId),
+        eq(attendance.participantId, sessionParticipants.participantId),
+      ),
+    )
+    .where(inArray(sessionParticipants.sessionId, sessionIds));
 
   for (const row of rows) {
     const entry = map.get(row.sessionId) ?? emptyCounts();
@@ -473,8 +480,13 @@ export async function getSessionDetailRepo(
   id: string,
   filters: SessionDetailFilters = {},
 ): Promise<SessionDetailResult> {
-  const conditions = [eq(attendance.sessionId, id)];
-  if (filters.attendanceStatus) {
+  const conditions = [eq(sessionParticipants.sessionId, id)];
+  if (filters.attendanceStatus === "absent") {
+    conditions.push(
+      or(eq(attendance.attendanceStatus, "absent"), isNull(attendance.attendanceStatus)) ??
+        eq(sessionParticipants.sessionId, id),
+    );
+  } else if (filters.attendanceStatus) {
     conditions.push(eq(attendance.attendanceStatus, filters.attendanceStatus));
   }
   const trimmed = filters.search?.trim();
@@ -482,7 +494,7 @@ export async function getSessionDetailRepo(
     const pattern = `%${trimmed}%`;
     conditions.push(
       or(ilike(participants.participantId, pattern), ilike(participants.fullName, pattern)) ??
-        eq(attendance.sessionId, id),
+        eq(sessionParticipants.sessionId, id),
     );
   }
 
@@ -518,8 +530,15 @@ export async function getSessionDetailRepo(
         stayedUntilEnd: attendance.stayedUntilEnd,
         recordedAt: attendance.recordedAt,
       })
-      .from(attendance)
-      .innerJoin(participants, eq(attendance.participantId, participants.id))
+      .from(sessionParticipants)
+      .innerJoin(participants, eq(sessionParticipants.participantId, participants.id))
+      .leftJoin(
+        attendance,
+        and(
+          eq(attendance.sessionId, sessionParticipants.sessionId),
+          eq(attendance.participantId, sessionParticipants.participantId),
+        ),
+      )
       .where(and(...conditions))
       .orderBy(asc(participants.participantId), asc(participants.fullName)),
   ]);
@@ -543,9 +562,15 @@ export async function getSessionDetailRepo(
       updatedAt: sessionRow.updatedAt.toISOString(),
       counts: countsMap.get(id) ?? emptyCounts(),
     },
-    participants: participantRows.map((row) => ({
-      ...row,
-      recordedAt: row.recordedAt.toISOString(),
-    })),
+    participants: participantRows.map((row) => {
+      const attendanceStatus = row.attendanceStatus ?? "absent";
+      return {
+        ...row,
+        attendanceId: row.attendanceId ?? null,
+        attendanceStatus,
+        stayedUntilEnd: attendanceStatus === "present" ? row.stayedUntilEnd : null,
+        recordedAt: row.recordedAt ? row.recordedAt.toISOString() : null,
+      };
+    }),
   };
 }

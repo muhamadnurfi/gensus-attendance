@@ -1,6 +1,12 @@
 import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or } from "drizzle-orm";
 import type { Database } from "@/lib/db";
-import { type AttendanceStatus, attendance, participants, sessions } from "@/lib/db/schema";
+import {
+  type AttendanceStatus,
+  attendance,
+  participants,
+  sessionParticipants,
+  sessions,
+} from "@/lib/db/schema";
 import { ValidationError } from "@/lib/errors";
 import { calculateAttendanceRate } from "../metrics";
 import type {
@@ -80,12 +86,19 @@ export async function querySessionHistory(
     sessionIds.length > 0
       ? await db
           .select({
-            sessionId: attendance.sessionId,
+            sessionId: sessionParticipants.sessionId,
             status: attendance.attendanceStatus,
             stayedUntilEnd: attendance.stayedUntilEnd,
           })
-          .from(attendance)
-          .where(inArray(attendance.sessionId, sessionIds))
+          .from(sessionParticipants)
+          .leftJoin(
+            attendance,
+            and(
+              eq(attendance.sessionId, sessionParticipants.sessionId),
+              eq(attendance.participantId, sessionParticipants.participantId),
+            ),
+          )
+          .where(inArray(sessionParticipants.sessionId, sessionIds))
       : [];
 
   const statsMap = new Map<
@@ -238,18 +251,25 @@ export async function queryMonthlyRecap(
 
   const sessionIds = completedSessions.map((s) => s.id);
 
-  // Batch 2: attendance records for completed sessions in the period
+  // Batch 2: enrolled session roster LEFT JOIN attendance records (enrolled without record defaults to "absent")
   const periodAttendance =
     sessionIds.length > 0
       ? await db
           .select({
-            sessionId: attendance.sessionId,
-            participantUuid: attendance.participantId,
+            sessionId: sessionParticipants.sessionId,
+            participantUuid: sessionParticipants.participantId,
             attendanceStatus: attendance.attendanceStatus,
             stayedUntilEnd: attendance.stayedUntilEnd,
           })
-          .from(attendance)
-          .where(inArray(attendance.sessionId, sessionIds))
+          .from(sessionParticipants)
+          .leftJoin(
+            attendance,
+            and(
+              eq(attendance.sessionId, sessionParticipants.sessionId),
+              eq(attendance.participantId, sessionParticipants.participantId),
+            ),
+          )
+          .where(inArray(sessionParticipants.sessionId, sessionIds))
       : [];
 
   // Map: participantUuid -> Map<sessionId, { attendanceStatus, stayedUntilEnd }>
@@ -264,9 +284,10 @@ export async function queryMonthlyRecap(
       sessionMap = new Map();
       participantRecordMap.set(rec.participantUuid, sessionMap);
     }
+    const resolvedStatus: AttendanceStatus = rec.attendanceStatus ?? "absent";
     sessionMap.set(rec.sessionId, {
-      attendanceStatus: rec.attendanceStatus,
-      stayedUntilEnd: rec.stayedUntilEnd,
+      attendanceStatus: resolvedStatus,
+      stayedUntilEnd: resolvedStatus === "present" ? rec.stayedUntilEnd : null,
     });
   }
 

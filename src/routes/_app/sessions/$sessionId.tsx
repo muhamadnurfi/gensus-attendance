@@ -166,9 +166,10 @@ function SessionDetailPage() {
   function patchParticipantRow(
     participantUuid: string,
     patch: {
+      attendanceId?: string | null;
       attendanceStatus: AttendanceStatus;
       stayedUntilEnd: boolean | null;
-      recordedAt?: string;
+      recordedAt?: string | null;
     },
   ) {
     setDetail((prev) => ({
@@ -177,9 +178,11 @@ function SessionDetailPage() {
         row.participantUuid === participantUuid
           ? {
               ...row,
+              attendanceId:
+                patch.attendanceId !== undefined ? patch.attendanceId : row.attendanceId,
               attendanceStatus: patch.attendanceStatus,
               stayedUntilEnd: patch.stayedUntilEnd,
-              recordedAt: patch.recordedAt ?? row.recordedAt,
+              recordedAt: patch.recordedAt !== undefined ? patch.recordedAt : row.recordedAt,
             }
           : row,
       ),
@@ -260,6 +263,7 @@ function SessionDetailPage() {
         return;
       }
       patchParticipantRow(participantUuid, {
+        attendanceId: result.data.attendanceId,
         attendanceStatus: result.data.attendanceStatus,
         stayedUntilEnd: result.data.stayedUntilEnd,
         recordedAt: result.data.recordedAt,
@@ -316,6 +320,7 @@ function SessionDetailPage() {
         return;
       }
       patchParticipantRow(participantUuid, {
+        attendanceId: result.data.attendanceId,
         attendanceStatus: result.data.attendanceStatus,
         stayedUntilEnd: result.data.stayedUntilEnd,
         recordedAt: result.data.recordedAt,
@@ -346,6 +351,7 @@ function SessionDetailPage() {
 
   function handleQrRecorded(record: AttendanceMutationResult) {
     patchParticipantRow(record.participantUuid, {
+      attendanceId: record.attendanceId,
       attendanceStatus: record.attendanceStatus,
       stayedUntilEnd: record.stayedUntilEnd,
       recordedAt: record.recordedAt,
@@ -602,7 +608,7 @@ function SessionDetailPage() {
                     filteredParticipants.map((row) => {
                       const isRowBusy = busyRowId === row.participantUuid;
                       return (
-                        <tr key={row.attendanceId} className="hover:bg-muted/30">
+                        <tr key={row.participantUuid} className="hover:bg-muted/30">
                           <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
                             {row.participantId}
                           </td>
@@ -747,7 +753,7 @@ function SessionDetailPage() {
                   const isRowBusy = busyRowId === row.participantUuid;
                   return (
                     <li
-                      key={row.attendanceId}
+                      key={row.participantUuid}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
                     >
                       <div className="min-w-0">

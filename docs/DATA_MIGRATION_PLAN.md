@@ -131,17 +131,17 @@ Aplikasi GENSUS saat ini **tidak lagi membedakan `Tepat Waktu` vs `Terlambat`**.
 
 ### 6.2 Tabel Pemetaan Final
 
-| Kondisi Sumber                                                               | `attendance_status`     | `stayed_until_end`                   | Keterangan                                               |
-| ---------------------------------------------------------------------------- | ----------------------- | ------------------------------------ | -------------------------------------------------------- |
-| `Datang` + `Tepat Waktu` (strip emoji `🟢`)                                  | `present`               | `NULL` (s/d ada konfirmasi `Pulang`) | Hadir                                                    |
-| `Datang` + `Terlambat` (strip emoji `🔴`)                                    | `present`               | `NULL` (s/d ada konfirmasi `Pulang`) | Hadir                                                    |
-| `Pulang` + `Selesai Acara` (strip emoji `🟢`)                                | `present`               | `TRUE`                               | Hadir sampai selesai                                     |
-| `Pulang` + `Izin`                                                            | `present`               | `FALSE`                              | Hadir, pulang lebih awal (**bukan `excused`**)           |
-| `Pulang` + `Sakit` (jika ada `Datang` pada sesi yang sama)                   | `present`               | `FALSE`                              | Hadir, pulang lebih awal karena sakit (**bukan `sick`**) |
-| `Datang` + `Izin` (input manual panitia)                                     | `excused`               | `NULL`                               | Tidak hadir karena izin                                  |
-| `Datang` + `Sakit` (input manual panitia)                                    | `sick`                  | `NULL`                               | Tidak hadir karena sakit                                 |
-| `Datang` + `Tanpa Keterangan` (9 baris terkonfirmasi pada 11 & 18 Juli 2026) | `absent`                | `NULL`                               | Tidak hadir tanpa keterangan                             |
-| Tidak ada record tervalidasi pada sesi                                       | **Tidak dibuat record** | —                                    | Jangan menyimpulkan `absent`                             |
+| Kondisi Sumber                                                                             | `attendance_status`                                                        | `stayed_until_end`                   | Keterangan                                                                |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------- |
+| `Datang` + `Tepat Waktu` (strip emoji `🟢`)                                                | `present`                                                                  | `NULL` (s/d ada konfirmasi `Pulang`) | Hadir                                                                     |
+| `Datang` + `Terlambat` (strip emoji `🔴`)                                                  | `present`                                                                  | `NULL` (s/d ada konfirmasi `Pulang`) | Hadir                                                                     |
+| `Pulang` + `Selesai Acara` (strip emoji `🟢`)                                              | `present`                                                                  | `TRUE`                               | Hadir sampai selesai                                                      |
+| `Pulang` + `Izin`                                                                          | `present`                                                                  | `FALSE`                              | Hadir, pulang lebih awal (**bukan `excused`**)                            |
+| `Pulang` + `Sakit` (jika ada `Datang` pada sesi yang sama)                                 | `present`                                                                  | `FALSE`                              | Hadir, pulang lebih awal karena sakit (**bukan `sick`**)                  |
+| `Datang` + `Izin` (input manual panitia)                                                   | `excused`                                                                  | `NULL`                               | Tidak hadir karena izin                                                   |
+| `Datang` + `Sakit` (input manual panitia)                                                  | `sick`                                                                     | `NULL`                               | Tidak hadir karena sakit                                                  |
+| `Datang` + `Tanpa Keterangan` (9 baris terkonfirmasi pada 11 & 18 Juli 2026)               | `absent`                                                                   | `NULL`                               | Tidak hadir tanpa keterangan                                              |
+| Tidak ada record tervalidasi pada sesi (peserta aktif terdaftar di `session_participants`) | **Tidak dibuat baris `attendance` palsu** (`LEFT JOIN` → default `absent`) | `NULL`                               | Tanpa scan palsu; peserta aktif terdaftar tampil sebagai `Absent` default |
 
 ### 6.3 Keputusan Final 7 Exception Audit
 
@@ -188,7 +188,7 @@ Aturan perlindungan exception baru:
 Catatan:
 
 - Nama Session tetap dapat disunting Admin dari UI setelah migrasi.
-- Untuk peserta yang memiliki record tervalidasi pada sesi historis, sistem mendaftarkannya ke `session_participants` dan menulis baris `attendance` yang bersesuaian (1-ke-1). Peserta tanpa record pada sesi tersebut **tidak** dibuatkan baris `session_participants` maupun `attendance`.
+- Seluruh peserta master berstatus **Aktif** (34 peserta) didaftarkan pada `session_participants` untuk ke-16 sesi historis (`16 × 34 = 544` baris). Tabel `attendance` **hanya** menyimpan 476 record hasil validasi CSV (tanpa membuat scan/baris `attendance` palsu). Peserta terdaftar yang belum memiliki baris `attendance` ditampilkan dan dihitung sebagai **`Absent` default** secara konsisten melalui `session_participants LEFT JOIN attendance`. Peserta berstatus **Nonaktif** tidak otomatis didaftarkan ke sesi di mana ia tidak memiliki record historis.
 
 ---
 
@@ -214,7 +214,7 @@ Hasil pemeriksaan kode aplikasi saat ini ([domain.ts](file:///d:/projects/gensus
 ### 8.2 Verifikasi Kompatibilitas Business Logic Eksisting
 
 - **`chk_attendance_stayed_only_when_present`:** Seluruh hasil transformasi final 100% patuh (`stayed_until_end` hanya bernilai `TRUE`/`FALSE`/`NULL` ketika `attendance_status = 'present'`, dan selalu `NULL` untuk `sick`, `excused`, `absent`).
-- **Monthly Recap & Attendance Rate ([recap.ts](file:///d:/projects/gensus-attendance/src/modules/reports/lib/recap.ts)):** Sudah menangani peserta tanpa baris `attendance` pada suatu sesi selesai secara aman (`attendanceStatus: null`, tampil `-`, dan tidak dimasukkan ke pembagi `totalSessions`), sehingga keputusan Bagian 5 (_tidak membuat `Absent` otomatis_) **tidak memerlukan perubahan rumus bisnis**.
+- **Session Detail, Session History, Monthly Recap, Dashboard, Participant Detail & Attendance Rate:** Seluruh query baca dan rekap berakar pada `session_participants LEFT JOIN attendance`, sehingga setiap peserta terdaftar yang tidak memiliki record `attendance` otomatis ditampilkan dan dihitung sebagai `Absent` default tanpa membuat scan palsu (mis. 19 Des 2026: 34 terdaftar = 19 Present, 0 Excused, 0 Sick, 15 Absent, Rate `55.9%`). Peserta Nonaktif yang tidak terdaftar pada `session_participants` tetap tidak dihitung.
 - **QR Validation, RBAC, Session Lifecycle, Audit Log:** Tidak berubah sama sekali.
 
 ---

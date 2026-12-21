@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { auditLogs } from "@/lib/db/schema";
+import { attendance, auditLogs } from "@/lib/db/schema";
 import { DEV_SEED_IDS, seedDevelopmentData } from "@/lib/db/seed";
 import { createTestDb, type TestDatabaseConnection } from "@/lib/db/test-db";
 import {
@@ -11,7 +11,14 @@ import {
   ValidationError,
 } from "@/lib/errors";
 import type { AuthenticatedActor } from "@/modules/auth-access/permissions";
-import { regenerateParticipantQrToken } from "@/modules/participants/server";
+import { getParticipantDetail, regenerateParticipantQrToken } from "@/modules/participants/server";
+import {
+  getAdminDashboard,
+  getMonthlyRecap,
+  getPanitiaDashboard,
+  getSessionHistory,
+} from "@/modules/reports/server";
+import { getSessionDetail } from "@/modules/sessions/server";
 import {
   getClosingRollCall,
   recordQrAttendance,
@@ -259,5 +266,132 @@ describe("attendance deep module — Manual Attendance, Closing Roll Call & Stay
       stayedUntilEnd: true,
     });
     expect(adminCorrection.stayedUntilEnd).toBe(true);
+  });
+
+  it("treats enrolled participants without an attendance row as default Absent across all views and supports QR/manual upsert", async () => {
+    // Delete p4's attendance row on ongoing & completed sessions while keeping p4 enrolled in session_participants
+    await conn.db
+      .delete(attendance)
+      .where(
+        and(
+          eq(attendance.sessionId, DEV_SEED_IDS.sessions.ongoing),
+          eq(attendance.participantId, DEV_SEED_IDS.participants.p4),
+        ),
+      );
+    await conn.db
+      .delete(attendance)
+      .where(
+        and(
+          eq(attendance.sessionId, DEV_SEED_IDS.sessions.completed),
+          eq(attendance.participantId, DEV_SEED_IDS.participants.p4),
+        ),
+      );
+
+    // 1. Session detail includes p4 as default Absent (and excludes inactive p8Inactive who is not enrolled)
+    const ongoingDetail = await getSessionDetail(conn.db, ADMIN, DEV_SEED_IDS.sessions.ongoing);
+    expect(ongoingDetail.session.counts.totalParticipants).toBe(7);
+    expect(ongoingDetail.participants.length).toBe(7);
+    expect(
+      ongoingDetail.participants.some(
+        (r) => r.participantUuid === DEV_SEED_IDS.participants.p8Inactive,
+      ),
+    ).toBe(false);
+
+    const p4Row = ongoingDetail.participants.find(
+      (r) => r.participantUuid === DEV_SEED_IDS.participants.p4,
+    );
+    expect(p4Row).toMatchObject({
+      attendanceId: null,
+      attendanceStatus: "absent",
+      stayedUntilEnd: null,
+      recordedAt: null,
+    });
+
+    // 2. Server-side filter for Absent returns p4 as well
+    const absentFiltered = await getSessionDetail(conn.db, ADMIN, DEV_SEED_IDS.sessions.ongoing, {
+      attendanceStatus: "absent",
+    });
+    expect(
+      absentFiltered.participants.some((r) => r.participantUuid === DEV_SEED_IDS.participants.p4),
+    ).toBe(true);
+
+    // 3. Closing Roll Call excludes virtual-Absent p4, and updateStayedUntilEnd throws ValidationError
+    const rollCall = await getClosingRollCall(conn.db, PANITIA, DEV_SEED_IDS.sessions.ongoing);
+    expect(
+      rollCall.participants.some((r) => r.participantUuid === DEV_SEED_IDS.participants.p4),
+    ).toBe(false);
+    await expect(
+      updateStayedUntilEnd(conn.db, PANITIA, {
+        sessionId: DEV_SEED_IDS.sessions.ongoing,
+        participantUuid: DEV_SEED_IDS.participants.p4,
+        stayedUntilEnd: true,
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    // 4. Session History, Monthly Recap, Participant Detail, and Dashboards all count p4 as Absent
+    const [history, recap, p4Detail, adminDash, panitiaDash] = await Promise.all([
+      getSessionHistory(conn.db, ADMIN, { page: 1, pageSize: 10 }),
+      getMonthlyRecap(conn.db, ADMIN, { month: 12, year: 2026 }),
+      getParticipantDetail(conn.db, ADMIN, DEV_SEED_IDS.participants.p4),
+      getAdminDashboard(conn.db, ADMIN, new Date("2026-12-20T12:00:00.000Z")),
+      getPanitiaDashboard(conn.db, PANITIA),
+    ]);
+
+    const completedHist = history.items.find((s) => s.id === DEV_SEED_IDS.sessions.completed);
+    expect(completedHist?.totalParticipants).toBe(8);
+    expect(completedHist?.absent).toBe(2); // p6 explicit + p4 virtual Absent
+
+    const p4RecapRow = recap.rows.find((r) => r.participantUuid === DEV_SEED_IDS.participants.p4);
+    expect(p4RecapRow?.totalSessions).toBe(1);
+    expect(p4RecapRow?.totalAbsent).toBe(1);
+
+    const p4CompletedEntry = p4Detail.history.find(
+      (h) => h.sessionId === DEV_SEED_IDS.sessions.completed,
+    );
+    expect(p4CompletedEntry).toMatchObject({ attendanceStatus: "absent", recordedAt: null });
+    expect(p4Detail.summary.completedSessions).toBe(1);
+    expect(p4Detail.summary.absent).toBe(1);
+
+    expect(adminDash.ongoingSession?.totalParticipants).toBe(7);
+    expect(panitiaDash.activeSession?.totalParticipants).toBe(7);
+
+    // 5. QR scan on ongoing session upserts Present cleanly for virtual-Absent p4, then rejects duplicate
+    const qrResult = await recordQrAttendance(conn.db, PANITIA, {
+      sessionId: DEV_SEED_IDS.sessions.ongoing,
+      qrToken: "qr-dev-gns-0004-v1",
+    });
+    expect(qrResult.attendanceStatus).toBe("present");
+    expect(qrResult.attendanceId).toBeTruthy();
+
+    await expect(
+      recordQrAttendance(conn.db, PANITIA, {
+        sessionId: DEV_SEED_IDS.sessions.ongoing,
+        qrToken: "qr-dev-gns-0004-v1",
+      }),
+    ).rejects.toThrow(AttendanceConflictError);
+
+    // 6. Manual edit on completed session: Panitia forbidden, Admin upserts Excused cleanly + Audit Log
+    await expect(
+      updateAttendanceStatus(conn.db, PANITIA, {
+        sessionId: DEV_SEED_IDS.sessions.completed,
+        participantUuid: DEV_SEED_IDS.participants.p4,
+        attendanceStatus: "excused",
+      }),
+    ).rejects.toThrow(ForbiddenError);
+
+    const adminUpsert = await updateAttendanceStatus(conn.db, ADMIN, {
+      sessionId: DEV_SEED_IDS.sessions.completed,
+      participantUuid: DEV_SEED_IDS.participants.p4,
+      attendanceStatus: "excused",
+    });
+    expect(adminUpsert.attendanceStatus).toBe("excused");
+    expect(adminUpsert.stayedUntilEnd).toBeNull();
+    expect(adminUpsert.attendanceId).toBeTruthy();
+
+    const upsertLogs = await conn.db
+      .select({ action: auditLogs.action })
+      .from(auditLogs)
+      .where(eq(auditLogs.targetId, adminUpsert.attendanceId));
+    expect(upsertLogs.map((l) => l.action)).toContain("ATTENDANCE_UPDATE");
   });
 });

@@ -243,7 +243,7 @@ describe("historical migration executor — DEV cleanup, idempotent import, and 
     expect(firstImport.inserted).toEqual({
       participants: 34,
       sessions: 16,
-      sessionParticipants: 476,
+      sessionParticipants: 544,
       attendance: 476,
       scanSourceRecords: 850,
       ignoredScanRecords: 2,
@@ -272,6 +272,7 @@ describe("historical migration executor — DEV cleanup, idempotent import, and 
     expect(secondImport.skipped).toEqual({
       participants: 34,
       sessions: 16,
+      sessionParticipants: 544,
       attendance: 476,
       scanSourceRecords: 852,
     });
@@ -283,11 +284,17 @@ describe("historical migration executor — DEV cleanup, idempotent import, and 
       .limit(1);
     expect(gns01After?.qrToken).toBe(gns01Before?.qrToken);
 
-    // Verify total migration_records: 34 participants + 16 sessions + 476 attendance + 852 scans = 1378
-    const [migRecCount] = await conn.db.select({ value: count() }).from(migrationRecords);
-    expect(migRecCount?.value).toBe(34 + 16 + 476 + 852);
+    // Verify DB table counts: 544 session_participants (16 x 34 active), 476 genuine attendance rows (0 fake scans)
+    const [[spTotal], [attTotal], [migRecCount]] = await Promise.all([
+      conn.db.select({ value: count() }).from(sessionParticipants),
+      conn.db.select({ value: count() }).from(attendance),
+      conn.db.select({ value: count() }).from(migrationRecords),
+    ]);
+    expect(spTotal?.value).toBe(544);
+    expect(attTotal?.value).toBe(476);
+    expect(migRecCount?.value).toBe(34 + 16 + 544 + 476 + 852);
 
-    // 5. Verify existing app read/report queries work cleanly with nullable group & nullable session times
+    // 5. Verify existing app read/report queries render all 34 enrolled active participants with default Absent
     const pList = await listParticipants(conn.db, ADMIN, { page: 1, pageSize: 50 });
     expect(pList.total).toBe(34);
     expect(pList.filterOptions.groups.every((g) => typeof g === "string" && g.length > 0)).toBe(
@@ -299,30 +306,179 @@ describe("historical migration executor — DEV cleanup, idempotent import, and 
     if (gns30Row) {
       const detail = await getParticipantDetail(conn.db, ADMIN, gns30Row.id);
       expect(detail.participant.group).toBeNull();
-      expect(detail.history.length).toBeGreaterThan(0);
+      expect(detail.summary.completedSessions).toBe(16);
+      expect(detail.history.length).toBe(16);
       expect(detail.history[0]?.startTime).toBeNull();
     }
 
     const sList = await listSessions(conn.db, ADMIN, { page: 1, pageSize: 50 });
     expect(sList.total).toBe(16);
     expect(sList.items.every((s) => s.startTime === null && s.endTime === null)).toBe(true);
+    expect(sList.items.every((s) => s.counts.totalParticipants === 34)).toBe(true);
 
-    const firstSession = sList.items[0];
-    if (firstSession) {
-      const sDetail = await getSessionDetail(conn.db, ADMIN, firstSession.id);
-      expect(sDetail.session.startTime).toBeNull();
-      expect(sDetail.participants.length).toBeGreaterThan(0);
+    // Concrete verification: 19 December 2026 -> Total 34, Present 19, Excused 0, Sick 0, Absent 15, Rate 55.9%
+    const dec19 = sList.items.find((s) => s.sessionDate === "2026-12-19");
+    expect(dec19).toBeDefined();
+    if (dec19) {
+      expect(dec19.counts).toMatchObject({
+        totalParticipants: 34,
+        present: 19,
+        excused: 0,
+        sick: 0,
+        absent: 15,
+        attendanceRate: 55.9,
+      });
+
+      const dec19Detail = await getSessionDetail(conn.db, ADMIN, dec19.id);
+      expect(dec19Detail.session.startTime).toBeNull();
+      expect(dec19Detail.participants.length).toBe(34);
+      expect(dec19Detail.participants.filter((r) => r.attendanceStatus === "present").length).toBe(
+        19,
+      );
+      expect(dec19Detail.participants.filter((r) => r.attendanceStatus === "absent").length).toBe(
+        15,
+      );
+      // All 15 virtual-Absent participants have null attendanceId & null recordedAt (no fake DB rows)
+      expect(
+        dec19Detail.participants
+          .filter((r) => r.attendanceStatus === "absent")
+          .every(
+            (r) => r.attendanceId === null && r.recordedAt === null && r.stayedUntilEnd === null,
+          ),
+      ).toBe(true);
+
+      // Server-side filter for attendanceStatus = "absent" returns all 15 virtual-Absent rows
+      const dec19AbsentOnly = await getSessionDetail(conn.db, ADMIN, dec19.id, {
+        attendanceStatus: "absent",
+      });
+      expect(dec19AbsentOnly.participants.length).toBe(15);
+    }
+
+    // Verify aggregate counts across all 16 historical sessions: 412 Present, 42 Excused, 13 Sick, 77 Absent (9 explicit + 68 virtual) = 544
+    const totalsAcross16 = sList.items.reduce(
+      (acc, s) => ({
+        total: acc.total + s.counts.totalParticipants,
+        present: acc.present + s.counts.present,
+        excused: acc.excused + s.counts.excused,
+        sick: acc.sick + s.counts.sick,
+        absent: acc.absent + s.counts.absent,
+      }),
+      { total: 0, present: 0, excused: 0, sick: 0, absent: 0 },
+    );
+    expect(totalsAcross16).toEqual({
+      total: 544,
+      present: 412,
+      excused: 42,
+      sick: 13,
+      absent: 77,
+    });
+
+    // Verify a session containing all 4 statuses (Present, Excused, Sick, Absent) renders all 34 participants
+    const allFourSession = sList.items.find(
+      (s) =>
+        s.counts.present > 0 && s.counts.excused > 0 && s.counts.sick > 0 && s.counts.absent > 0,
+    );
+    expect(allFourSession).toBeDefined();
+    if (allFourSession) {
+      const allFourDetail = await getSessionDetail(conn.db, ADMIN, allFourSession.id);
+      expect(allFourDetail.participants.length).toBe(34);
+      expect(new Set(allFourDetail.participants.map((r) => r.attendanceStatus))).toEqual(
+        new Set(["present", "excused", "sick", "absent"]),
+      );
     }
 
     const history = await getSessionHistory(conn.db, ADMIN, { page: 1, pageSize: 50 });
     expect(history.total).toBe(16);
+    const dec19History = history.items.find((s) => s.sessionDate === "2026-12-19");
+    expect(dec19History).toMatchObject({
+      totalParticipants: 34,
+      present: 19,
+      excused: 0,
+      sick: 0,
+      absent: 15,
+      attendanceRate: 55.9,
+    });
 
     const decRecap = await getMonthlyRecap(conn.db, ADMIN, { month: 12, year: 2026 });
     expect(decRecap.sessions.length).toBe(2); // 12 Des & 19 Des 2026
     expect(decRecap.rows.length).toBe(34);
+    expect(decRecap.rows.every((r) => r.totalSessions === 2)).toBe(true);
+    expect(
+      decRecap.summary.totalPresent +
+        decRecap.summary.totalSick +
+        decRecap.summary.totalExcused +
+        decRecap.summary.totalAbsent,
+    ).toBe(68);
 
-    const dashboard = await getAdminDashboard(conn.db, ADMIN);
+    const dashboard = await getAdminDashboard(conn.db, ADMIN, new Date("2026-12-20T12:00:00.000Z"));
     expect(dashboard.totals.participants).toBe(34);
     expect(dashboard.totals.sessions).toBe(16);
+    expect(dashboard.latestCompletedSession).toMatchObject({
+      sessionDate: "2026-12-19",
+      totalParticipants: 34,
+      present: 19,
+      excused: 0,
+      sick: 0,
+      absent: 15,
+      attendanceRate: 55.9,
+    });
+    expect(
+      dashboard.currentPeriod.present +
+        dashboard.currentPeriod.sick +
+        dashboard.currentPeriod.excused +
+        dashboard.currentPeriod.absent,
+    ).toBe(68);
+  });
+
+  it("backfills ONLY missing session_participants idempotently without touching existing attendance or QR tokens", async () => {
+    const plan = buildHistoricalMigrationPlan(
+      readSourceCsv(MASTER_CSV_PATH),
+      readSourceCsv(ATTENDANCE_CSV_PATH),
+    );
+    await cleanupDevDomainData(conn.db, DEV_ENV, { apply: true });
+    await executeHistoricalMigration(conn.db, DEV_ENV, plan, { mode: "import" });
+
+    // Simulate pre-backfill DEV state: remove the 68 session_participants that have no attendance row
+    const attRows = await conn.db
+      .select({ sessionId: attendance.sessionId, participantId: attendance.participantId })
+      .from(attendance);
+    const attPairSet = new Set(attRows.map((r) => `${r.sessionId}:${r.participantId}`));
+    const allSp = await conn.db.select().from(sessionParticipants);
+    let removed = 0;
+    for (const sp of allSp) {
+      if (!attPairSet.has(`${sp.sessionId}:${sp.participantId}`)) {
+        await conn.db.delete(sessionParticipants).where(eq(sessionParticipants.id, sp.id));
+        removed += 1;
+      }
+    }
+    expect(removed).toBe(68);
+    await conn.db
+      .delete(migrationRecords)
+      .where(eq(migrationRecords.entityType, "session_participant"));
+
+    // Re-running import backfills ONLY the 68 missing session_participants
+    const backfill = await executeHistoricalMigration(conn.db, DEV_ENV, plan, { mode: "import" });
+    expect(backfill.inserted).toEqual({
+      participants: 0,
+      sessions: 0,
+      sessionParticipants: 68,
+      attendance: 0,
+      scanSourceRecords: 0,
+      ignoredScanRecords: 0,
+    });
+    expect(backfill.skipped).toEqual({
+      participants: 34,
+      sessions: 16,
+      sessionParticipants: 476,
+      attendance: 476,
+      scanSourceRecords: 852,
+    });
+
+    const [[spAfter], [attAfter]] = await Promise.all([
+      conn.db.select({ value: count() }).from(sessionParticipants),
+      conn.db.select({ value: count() }).from(attendance),
+    ]);
+    expect(spAfter?.value).toBe(544);
+    expect(attAfter?.value).toBe(476);
   });
 });

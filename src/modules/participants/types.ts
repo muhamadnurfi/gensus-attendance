@@ -130,7 +130,7 @@ export interface ParticipantHistoryEntry {
   sessionStatus: SessionStatus;
   attendanceStatus: AttendanceStatus;
   stayedUntilEnd: boolean | null;
-  recordedAt: string;
+  recordedAt: string | null;
 }
 
 export interface ParticipantDetailResult {

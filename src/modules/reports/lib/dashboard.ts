@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
-import { attendance, participants, sessions } from "@/lib/db/schema";
+import { attendance, participants, sessionParticipants, sessions } from "@/lib/db/schema";
 import { calculateAttendanceRate } from "../metrics";
 import type {
   AdminDashboardData,
@@ -194,11 +194,18 @@ export async function queryAdminDashboard(
     allRelevantSessionIds.length > 0
       ? await db
           .select({
-            sessionId: attendance.sessionId,
+            sessionId: sessionParticipants.sessionId,
             status: attendance.attendanceStatus,
           })
-          .from(attendance)
-          .where(inArray(attendance.sessionId, allRelevantSessionIds))
+          .from(sessionParticipants)
+          .leftJoin(
+            attendance,
+            and(
+              eq(attendance.sessionId, sessionParticipants.sessionId),
+              eq(attendance.participantId, sessionParticipants.participantId),
+            ),
+          )
+          .where(inArray(sessionParticipants.sessionId, allRelevantSessionIds))
       : [];
 
   const countsBySessionId = new Map<
@@ -339,9 +346,19 @@ export async function queryPanitiaDashboard(db: Database): Promise<PanitiaDashbo
   const [attendanceRows, recentActivity] = await Promise.all([
     targetIds.length > 0
       ? db
-          .select({ sessionId: attendance.sessionId, status: attendance.attendanceStatus })
-          .from(attendance)
-          .where(inArray(attendance.sessionId, targetIds))
+          .select({
+            sessionId: sessionParticipants.sessionId,
+            status: attendance.attendanceStatus,
+          })
+          .from(sessionParticipants)
+          .leftJoin(
+            attendance,
+            and(
+              eq(attendance.sessionId, sessionParticipants.sessionId),
+              eq(attendance.participantId, sessionParticipants.participantId),
+            ),
+          )
+          .where(inArray(sessionParticipants.sessionId, targetIds))
       : Promise.resolve([]),
     loadRecentActivity(db, ongoingRow?.id),
   ]);

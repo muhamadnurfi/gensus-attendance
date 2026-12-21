@@ -52,6 +52,7 @@ export interface MigrationExecutionResult {
   skipped: {
     participants: number;
     sessions: number;
+    sessionParticipants: number;
     attendance: number;
     scanSourceRecords: number;
   };
@@ -208,6 +209,7 @@ export async function executeHistoricalMigration(
   const skipped = {
     participants: 0,
     sessions: 0,
+    sessionParticipants: 0,
     attendance: 0,
     scanSourceRecords: 0,
   };
@@ -369,7 +371,89 @@ export async function executeHistoricalMigration(
       inserted.sessions += 1;
     }
 
-    // 3. SessionParticipants + Attendance (1-to-1 ONLY for validated records; NEVER auto-Absent)
+    // 2b. Active Master Session Roster (enroll every active master participant in all historical sessions;
+    //     enrolled participants without an attendance row render/aggregate as default "absent" via LEFT JOIN,
+    //     without fabricating fake attendance or scan records. Inactive participants are NOT auto-enrolled.)
+    const existingSpRows = await tx
+      .select({
+        sessionId: sessionParticipants.sessionId,
+        participantId: sessionParticipants.participantId,
+      })
+      .from(sessionParticipants);
+    const existingSpSet = new Set(existingSpRows.map((r) => `${r.sessionId}:${r.participantId}`));
+
+    const activeMasterParticipants = plan.participants.filter((p) => p.status === "active");
+    const missingRosterPairs: Array<{
+      sessionId: string;
+      participantId: string;
+      sourceKey: string;
+    }> = [];
+
+    for (const s of plan.sessions) {
+      const sessionUuid = sessionKeyToUuid.get(s.sourceKey);
+      if (!sessionUuid) continue;
+
+      for (const p of activeMasterParticipants) {
+        const participantUuid = legacyToUuid.get(p.legacyId);
+        if (!participantUuid) continue;
+
+        const pairKey = `${sessionUuid}:${participantUuid}`;
+        if (existingSpSet.has(pairKey)) {
+          skipped.sessionParticipants += 1;
+          continue;
+        }
+        existingSpSet.add(pairKey);
+        missingRosterPairs.push({
+          sessionId: sessionUuid,
+          participantId: participantUuid,
+          sourceKey: `${p.legacyId}|${s.sourceKey}`,
+        });
+      }
+    }
+
+    if (missingRosterPairs.length > 0) {
+      const spBatchInserted = await tx
+        .insert(sessionParticipants)
+        .values(
+          missingRosterPairs.map((m) => ({
+            sessionId: m.sessionId,
+            participantId: m.participantId,
+          })),
+        )
+        .onConflictDoNothing()
+        .returning({
+          id: sessionParticipants.id,
+          sessionId: sessionParticipants.sessionId,
+          participantId: sessionParticipants.participantId,
+        });
+
+      const spIdByPair = new Map(
+        spBatchInserted.map((r) => [`${r.sessionId}:${r.participantId}`, r.id]),
+      );
+
+      const spMigRecordsToInsert = missingRosterPairs
+        .map((m) => {
+          const targetId = spIdByPair.get(`${m.sessionId}:${m.participantId}`);
+          if (!targetId) return null;
+          return {
+            runId: runRow.id,
+            entityType: "session_participant" as const,
+            sourceKey: m.sourceKey,
+            targetId,
+            outcome: "inserted" as const,
+            note: "Active master roster enrollment (default Absent if no attendance record)",
+          };
+        })
+        .filter((r): r is NonNullable<typeof r> => r !== null);
+
+      if (spMigRecordsToInsert.length > 0) {
+        await tx.insert(migrationRecords).values(spMigRecordsToInsert).onConflictDoNothing();
+      }
+      inserted.sessionParticipants += spBatchInserted.length;
+    }
+
+    // 3. Validated Attendance Records (ONLY verified CSV records; never fabricate fake attendance rows.
+    //    If an inactive master participant had a verified historical record, enroll them for that session only.)
     for (const rec of plan.attendanceRecords) {
       const migKey = `attendance:${rec.sourceKey}`;
       const existingAttId = migLookup.get(migKey);
@@ -387,16 +471,20 @@ export async function executeHistoricalMigration(
       if (existingAttId) {
         skipped.attendance += 1;
       } else {
-        const spInserted = await tx
-          .insert(sessionParticipants)
-          .values({
-            sessionId: sessionUuid,
-            participantId: participantUuid,
-          })
-          .onConflictDoNothing()
-          .returning({ id: sessionParticipants.id });
-        if (spInserted.length > 0) {
-          inserted.sessionParticipants += 1;
+        const pairKey = `${sessionUuid}:${participantUuid}`;
+        if (!existingSpSet.has(pairKey)) {
+          const spInserted = await tx
+            .insert(sessionParticipants)
+            .values({
+              sessionId: sessionUuid,
+              participantId: participantUuid,
+            })
+            .onConflictDoNothing()
+            .returning({ id: sessionParticipants.id });
+          existingSpSet.add(pairKey);
+          if (spInserted.length > 0) {
+            inserted.sessionParticipants += 1;
+          }
         }
 
         const [createdAtt] = await tx
@@ -489,7 +577,7 @@ export async function executeHistoricalMigration(
       action: "ATTENDANCE_CREATE",
       targetType: "attendance",
       targetId: runRow.id,
-      summary: `Migrasi historis "${batchKey}" selesai (${inserted.participants} peserta, ${inserted.sessions} sesi, ${inserted.attendance} attendance baru; ${skipped.participants}/${skipped.sessions}/${skipped.attendance} dilewati).`,
+      summary: `Migrasi historis "${batchKey}" selesai (${inserted.participants} peserta, ${inserted.sessions} sesi, ${inserted.sessionParticipants} roster sesi, ${inserted.attendance} attendance baru; ${skipped.participants}/${skipped.sessions}/${skipped.sessionParticipants}/${skipped.attendance} dilewati).`,
       afterValue: runSummary,
     });
 
