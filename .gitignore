@@ -37,7 +37,11 @@ blob-report/
 .DS_Store
 Thumbs.db
 
-# Local AI Skill Installations (keep AGENTS.md tracked)
+# Local AI Skill Installations & Repomix Outputs (keep AGENTS.md and .repomixignore tracked)
 .agents/
 .junie/
 skills-lock.json
+repomix-*.xml
+repomix-*.json
+repomix-*.md
+tmp/repomix/

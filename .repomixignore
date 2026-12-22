@@ -1,0 +1,61 @@
+
+# Dependencies
+node_modules/
+
+# Git
+.git/
+
+# Build & Framework Outputs
+dist/
+build/
+.output/
+.tanstack/
+.vinxi/
+.cloudflare/
+.wrangler/
+worker-configuration.d.ts
+src/routeTree.gen.ts
+
+# Auto-generated Database Snapshots
+drizzle/meta/
+
+# Test Artifacts & Coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs & Temp
+*.log
+*.tsbuildinfo
+tmp/
+temp/
+
+# Package Lockfiles
+bun.lock
+bun.lockb
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+.dev-secrets
+.prod-secrets
+.dev.vars
+.dev.vars.*
+.prod.vars
+
+# Migration Source Data (sensitive)
+data/migration/*.csv
+data/**/*.csv
+
+# Local AI Skill Installations & Repomix Outputs
+.agents/
+.junie/
+skills-lock.json
+repomix-*.xml
+repomix-*.json
+repomix-*.md

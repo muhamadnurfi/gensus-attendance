@@ -27,6 +27,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "repomix:arch": "npx repomix --compress --include \"AGENTS.md,GLOSSARY.md,src/lib/db/schema/**,src/modules/*/server.ts,src/modules/*/types.ts,src/modules/auth-access/permissions.ts\" -o tmp/repomix/arch-map.xml",
+    "repomix:ui": "npx repomix --compress --include \"DESIGN.md,src/styles/**,src/components/**,src/routes/_app.tsx\" -o tmp/repomix/ui-system.xml",
     "check": "biome check . && tsc --noEmit && node scripts/check-boundaries.mjs && vitest run"
   },
   "dependencies": {
