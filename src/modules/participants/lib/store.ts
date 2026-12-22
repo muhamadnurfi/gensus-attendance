@@ -11,6 +11,7 @@ import {
 import { DuplicateRecordError, NotFoundError, ValidationError } from "@/lib/errors";
 import { recordAuditLog } from "@/modules/audit/server";
 import type { AuthenticatedActor } from "@/modules/auth-access/permissions";
+import { summarizeAttendanceRows } from "@/modules/reports/metrics";
 import {
   type CreateParticipantInput,
   CreateParticipantInputSchema,
@@ -20,6 +21,7 @@ import {
   type ParticipantListFilters,
   type ParticipantListResult,
   type ParticipantRecord,
+  type ParticipantSwitcherOption,
   type UpdateParticipantInput,
   UpdateParticipantInputSchema,
 } from "../types";
@@ -58,6 +60,8 @@ async function generateNextParticipantId(db: Database): Promise<string> {
   return formatParticipantId(maxNumber + 1);
 }
 
+const NUMERIC_PARTICIPANT_ID_SORT = sql`CASE WHEN ${participants.participantId} ~ '^GNS-[0-9]+$' THEN CAST(SUBSTRING(${participants.participantId} FROM '^GNS-([0-9]+)$') AS INTEGER) ELSE 2147483647 END`;
+
 export async function listParticipantsRepo(
   db: Database,
   filters: ParticipantListFilters = {},
@@ -90,7 +94,6 @@ export async function listParticipantsRepo(
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-  const numericIdSort = sql`CASE WHEN ${participants.participantId} ~ '^GNS-[0-9]+$' THEN CAST(SUBSTRING(${participants.participantId} FROM '^GNS-([0-9]+)$') AS INTEGER) ELSE 2147483647 END`;
 
   const [totalRows, rows, filterFacetRows] = await Promise.all([
     db.select({ value: count() }).from(participants).where(whereClause),
@@ -98,7 +101,11 @@ export async function listParticipantsRepo(
       .select()
       .from(participants)
       .where(whereClause)
-      .orderBy(asc(numericIdSort), asc(participants.participantId), asc(participants.fullName))
+      .orderBy(
+        asc(NUMERIC_PARTICIPANT_ID_SORT),
+        asc(participants.participantId),
+        asc(participants.fullName),
+      )
       .limit(pageSize)
       .offset(offset),
     db
@@ -136,43 +143,54 @@ export async function listParticipantsRepo(
   };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getParticipantDetailRepo(
   db: Database,
   id: string,
 ): Promise<ParticipantDetailResult> {
-  const [participant] = await db
-    .select()
-    .from(participants)
-    .where(eq(participants.id, id))
-    .limit(1);
-
-  if (!participant) {
+  if (!UUID_PATTERN.test(id)) {
     throw new NotFoundError("Participant tidak ditemukan.");
   }
 
-  const rows = await db
-    .select({
-      sessionId: sessions.id,
-      sessionName: sessions.sessionName,
-      sessionDate: sessions.sessionDate,
-      startTime: sessions.startTime,
-      endTime: sessions.endTime,
-      sessionStatus: sessions.status,
-      attendanceStatus: attendance.attendanceStatus,
-      stayedUntilEnd: attendance.stayedUntilEnd,
-      recordedAt: attendance.recordedAt,
-    })
-    .from(sessionParticipants)
-    .innerJoin(sessions, eq(sessionParticipants.sessionId, sessions.id))
-    .leftJoin(
-      attendance,
-      and(
-        eq(attendance.sessionId, sessionParticipants.sessionId),
-        eq(attendance.participantId, sessionParticipants.participantId),
+  // Single parallel round trip: participant profile + completed sessions anchored on session_participants.
+  // PRD 5.9 & Stage 11: ONLY completed sessions count in history & statistics; enrolled participants
+  // without an attendance row resolve to default "absent" without creating fake attendance rows.
+  const [participantRows, rows] = await Promise.all([
+    db.select().from(participants).where(eq(participants.id, id)).limit(1),
+    db
+      .select({
+        sessionId: sessions.id,
+        sessionName: sessions.sessionName,
+        sessionDate: sessions.sessionDate,
+        startTime: sessions.startTime,
+        endTime: sessions.endTime,
+        sessionStatus: sessions.status,
+        attendanceStatus: attendance.attendanceStatus,
+        stayedUntilEnd: attendance.stayedUntilEnd,
+        recordedAt: attendance.recordedAt,
+      })
+      .from(sessionParticipants)
+      .innerJoin(sessions, eq(sessionParticipants.sessionId, sessions.id))
+      .leftJoin(
+        attendance,
+        and(
+          eq(attendance.sessionId, sessionParticipants.sessionId),
+          eq(attendance.participantId, sessionParticipants.participantId),
+        ),
+      )
+      .where(and(eq(sessionParticipants.participantId, id), eq(sessions.status, "completed")))
+      .orderBy(
+        desc(sessions.sessionDate),
+        sql`${sessions.startTime} DESC NULLS LAST`,
+        desc(sessions.createdAt),
       ),
-    )
-    .where(eq(sessionParticipants.participantId, id))
-    .orderBy(desc(sessions.sessionDate), desc(sessions.startTime));
+  ]);
+
+  const [participant] = participantRows;
+  if (!participant) {
+    throw new NotFoundError("Participant tidak ditemukan.");
+  }
 
   const normalizedRows = rows.map((r) => {
     const attendanceStatus = r.attendanceStatus ?? "absent";
@@ -184,32 +202,50 @@ export async function getParticipantDetailRepo(
     };
   });
 
-  // PRD 5.9: Only completed sessions count in Attendance Rate denominator.
-  const completedRows = normalizedRows.filter((r) => r.sessionStatus === "completed");
-  const present = completedRows.filter((r) => r.attendanceStatus === "present").length;
-  const sick = completedRows.filter((r) => r.attendanceStatus === "sick").length;
-  const excused = completedRows.filter((r) => r.attendanceStatus === "excused").length;
-  const absent = completedRows.filter((r) => r.attendanceStatus === "absent").length;
-  const stayedUntilEnd = completedRows.filter(
-    (r) => r.attendanceStatus === "present" && r.stayedUntilEnd === true,
-  ).length;
-
-  const attendanceRate =
-    completedRows.length === 0 ? null : Math.round((present / completedRows.length) * 1000) / 10;
+  const metrics = summarizeAttendanceRows(normalizedRows);
 
   return {
     participant: mapParticipant(participant),
     summary: {
-      completedSessions: completedRows.length,
-      present,
-      sick,
-      excused,
-      absent,
-      stayedUntilEnd,
-      attendanceRate,
+      ...metrics,
+      completedSessions: metrics.totalSessions,
     },
     history: normalizedRows,
   };
+}
+
+export async function listParticipantSwitcherOptionsRepo(
+  db: Database,
+): Promise<ParticipantSwitcherOption[]> {
+  return db
+    .select({
+      id: participants.id,
+      participantId: participants.participantId,
+      fullName: participants.fullName,
+      batch: participants.batch,
+      status: participants.status,
+    })
+    .from(participants)
+    .orderBy(
+      asc(NUMERIC_PARTICIPANT_ID_SORT),
+      asc(participants.participantId),
+      asc(participants.fullName),
+    );
+}
+
+export async function resolveDefaultParticipantIdRepo(db: Database): Promise<string | null> {
+  const [first] = await db
+    .select({ id: participants.id })
+    .from(participants)
+    .orderBy(
+      sql`CASE WHEN ${participants.status} = 'active' THEN 0 ELSE 1 END`,
+      asc(NUMERIC_PARTICIPANT_ID_SORT),
+      asc(participants.participantId),
+      asc(participants.fullName),
+    )
+    .limit(1);
+
+  return first?.id ?? null;
 }
 
 export async function createParticipantRepo(

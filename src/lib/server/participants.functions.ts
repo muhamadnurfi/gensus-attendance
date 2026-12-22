@@ -5,8 +5,10 @@ import {
   createParticipant,
   deleteParticipant,
   getParticipantDetail,
+  getParticipantProfilePageData,
   listParticipants,
   regenerateParticipantQrToken,
+  resolveDefaultParticipantId,
   setParticipantStatus,
   updateParticipant,
 } from "@/modules/participants/server";
@@ -15,6 +17,7 @@ import type {
   ParticipantDetailResult,
   ParticipantListFilters,
   ParticipantListResult,
+  ParticipantProfilePageData,
   ParticipantRecord,
   UpdateParticipantInput,
 } from "@/modules/participants/types";
@@ -35,6 +38,22 @@ export const getParticipantDetailFn = createServerFn({ method: "GET" })
       getParticipantDetail(db, actor, id),
     );
   });
+
+export const getParticipantProfilePageDataFn = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }): Promise<ParticipantProfilePageData> => {
+    return runWithAuthorizedDb("participant:read", ({ db, actor }) =>
+      getParticipantProfilePageData(db, actor, id),
+    );
+  });
+
+export const resolveDefaultParticipantIdFn = createServerFn({ method: "GET" }).handler(
+  async (): Promise<string | null> => {
+    return runWithAuthorizedDb("participant:read", ({ db, actor }) =>
+      resolveDefaultParticipantId(db, actor),
+    );
+  },
+);
 
 export const createParticipantFn = createServerFn({ method: "POST" })
   .validator((input: CreateParticipantInput) => input)

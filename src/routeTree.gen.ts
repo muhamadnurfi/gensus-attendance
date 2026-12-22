@@ -17,9 +17,11 @@ import { Route as AppCommitteesRouteImport } from './routes/_app/committees'
 import { Route as AppDailyReportRouteImport } from './routes/_app/daily-report'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppHistoryRouteImport } from './routes/_app/history'
-import { Route as AppParticipantsRouteImport } from './routes/_app/participants'
 import { Route as AppRecapRouteImport } from './routes/_app/recap'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as AppParticipantsIndexRouteImport } from './routes/_app/participants/index'
+import { Route as AppParticipantsParticipantIdRouteImport } from './routes/_app/participants/$participantId'
+import { Route as AppParticipantsProfileRouteImport } from './routes/_app/participants/profile'
 import { Route as AppSessionsIndexRouteImport } from './routes/_app/sessions/index'
 import { Route as AppSessionsSessionIdRouteImport } from './routes/_app/sessions/$sessionId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -63,11 +65,6 @@ const AppHistoryRoute = AppHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AppRoute,
 } as any)
-const AppParticipantsRoute = AppParticipantsRouteImport.update({
-  id: '/participants',
-  path: '/participants',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppRecapRoute = AppRecapRouteImport.update({
   id: '/recap',
   path: '/recap',
@@ -77,6 +74,22 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppParticipantsIndexRoute = AppParticipantsIndexRouteImport.update({
+  id: '/participants/',
+  path: '/participants/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppParticipantsParticipantIdRoute =
+  AppParticipantsParticipantIdRouteImport.update({
+    id: '/participants/$participantId',
+    path: '/participants/$participantId',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppParticipantsProfileRoute = AppParticipantsProfileRouteImport.update({
+  id: '/participants/profile',
+  path: '/participants/profile',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppSessionsIndexRoute = AppSessionsIndexRouteImport.update({
   id: '/sessions/',
@@ -102,11 +115,13 @@ export interface FileRoutesByFullPath {
   '/daily-report': typeof AppDailyReportRoute
   '/dashboard': typeof AppDashboardRoute
   '/history': typeof AppHistoryRoute
-  '/participants': typeof AppParticipantsRoute
   '/recap': typeof AppRecapRoute
   '/api/health': typeof ApiHealthRoute
+  '/participants/$participantId': typeof AppParticipantsParticipantIdRoute
+  '/participants/profile': typeof AppParticipantsProfileRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/participants/': typeof AppParticipantsIndexRoute
   '/sessions/': typeof AppSessionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -117,11 +132,13 @@ export interface FileRoutesByTo {
   '/daily-report': typeof AppDailyReportRoute
   '/dashboard': typeof AppDashboardRoute
   '/history': typeof AppHistoryRoute
-  '/participants': typeof AppParticipantsRoute
   '/recap': typeof AppRecapRoute
   '/api/health': typeof ApiHealthRoute
+  '/participants/$participantId': typeof AppParticipantsParticipantIdRoute
+  '/participants/profile': typeof AppParticipantsProfileRoute
   '/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/participants': typeof AppParticipantsIndexRoute
   '/sessions': typeof AppSessionsIndexRoute
 }
 export interface FileRoutesById {
@@ -134,11 +151,13 @@ export interface FileRoutesById {
   '/_app/daily-report': typeof AppDailyReportRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/history': typeof AppHistoryRoute
-  '/_app/participants': typeof AppParticipantsRoute
   '/_app/recap': typeof AppRecapRoute
   '/api/health': typeof ApiHealthRoute
+  '/_app/participants/$participantId': typeof AppParticipantsParticipantIdRoute
+  '/_app/participants/profile': typeof AppParticipantsProfileRoute
   '/_app/sessions/$sessionId': typeof AppSessionsSessionIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/_app/participants/': typeof AppParticipantsIndexRoute
   '/_app/sessions/': typeof AppSessionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -151,11 +170,13 @@ export interface FileRouteTypes {
     | '/daily-report'
     | '/dashboard'
     | '/history'
-    | '/participants'
     | '/recap'
     | '/api/health'
+    | '/participants/$participantId'
+    | '/participants/profile'
     | '/sessions/$sessionId'
     | '/api/auth/$'
+    | '/participants/'
     | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -166,11 +187,13 @@ export interface FileRouteTypes {
     | '/daily-report'
     | '/dashboard'
     | '/history'
-    | '/participants'
     | '/recap'
     | '/api/health'
+    | '/participants/$participantId'
+    | '/participants/profile'
     | '/sessions/$sessionId'
     | '/api/auth/$'
+    | '/participants'
     | '/sessions'
   id:
     | '__root__'
@@ -182,11 +205,13 @@ export interface FileRouteTypes {
     | '/_app/daily-report'
     | '/_app/dashboard'
     | '/_app/history'
-    | '/_app/participants'
     | '/_app/recap'
     | '/api/health'
+    | '/_app/participants/$participantId'
+    | '/_app/participants/profile'
     | '/_app/sessions/$sessionId'
     | '/api/auth/$'
+    | '/_app/participants/'
     | '/_app/sessions/'
   fileRoutesById: FileRoutesById
 }
@@ -256,13 +281,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHistoryRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/participants': {
-      id: '/_app/participants'
-      path: '/participants'
-      fullPath: '/participants'
-      preLoaderRoute: typeof AppParticipantsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/recap': {
       id: '/_app/recap'
       path: '/recap'
@@ -276,6 +294,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/participants/': {
+      id: '/_app/participants/'
+      path: '/participants'
+      fullPath: '/participants/'
+      preLoaderRoute: typeof AppParticipantsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/participants/$participantId': {
+      id: '/_app/participants/$participantId'
+      path: '/participants/$participantId'
+      fullPath: '/participants/$participantId'
+      preLoaderRoute: typeof AppParticipantsParticipantIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/participants/profile': {
+      id: '/_app/participants/profile'
+      path: '/participants/profile'
+      fullPath: '/participants/profile'
+      preLoaderRoute: typeof AppParticipantsProfileRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/sessions/': {
       id: '/_app/sessions/'
@@ -307,9 +346,11 @@ interface AppRouteChildren {
   AppDailyReportRoute: typeof AppDailyReportRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppHistoryRoute: typeof AppHistoryRoute
-  AppParticipantsRoute: typeof AppParticipantsRoute
   AppRecapRoute: typeof AppRecapRoute
+  AppParticipantsParticipantIdRoute: typeof AppParticipantsParticipantIdRoute
+  AppParticipantsProfileRoute: typeof AppParticipantsProfileRoute
   AppSessionsSessionIdRoute: typeof AppSessionsSessionIdRoute
+  AppParticipantsIndexRoute: typeof AppParticipantsIndexRoute
   AppSessionsIndexRoute: typeof AppSessionsIndexRoute
 }
 
@@ -319,9 +360,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppDailyReportRoute: AppDailyReportRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppHistoryRoute: AppHistoryRoute,
-  AppParticipantsRoute: AppParticipantsRoute,
   AppRecapRoute: AppRecapRoute,
+  AppParticipantsParticipantIdRoute: AppParticipantsParticipantIdRoute,
+  AppParticipantsProfileRoute: AppParticipantsProfileRoute,
   AppSessionsSessionIdRoute: AppSessionsSessionIdRoute,
+  AppParticipantsIndexRoute: AppParticipantsIndexRoute,
   AppSessionsIndexRoute: AppSessionsIndexRoute,
 }
 

@@ -133,16 +133,36 @@ export interface ParticipantHistoryEntry {
   recordedAt: string | null;
 }
 
+export interface ParticipantDetailSummary {
+  totalSessions: number;
+  /** Backward-compatible alias equal to `totalSessions` (completed sessions only). */
+  completedSessions: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  stayedUntilEnd: number;
+  leftEarly: number;
+  unconfirmed: number;
+  attendanceRate: number | null;
+}
+
 export interface ParticipantDetailResult {
   participant: ParticipantRecord;
-  summary: {
-    completedSessions: number;
-    present: number;
-    sick: number;
-    excused: number;
-    absent: number;
-    stayedUntilEnd: number;
-    attendanceRate: number | null;
-  };
+  summary: ParticipantDetailSummary;
+  /** Completed sessions enrolled by this participant, newest first. */
   history: ParticipantHistoryEntry[];
+}
+
+export interface ParticipantSwitcherOption {
+  id: string;
+  participantId: string;
+  fullName: string;
+  batch: number;
+  status: ParticipantStatus;
+}
+
+export interface ParticipantProfilePageData {
+  detail: ParticipantDetailResult;
+  switcherOptions: ParticipantSwitcherOption[];
 }

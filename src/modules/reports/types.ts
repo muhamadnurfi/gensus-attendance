@@ -203,6 +203,18 @@ export interface DailyReportRow {
   recordedAt: string | null;
 }
 
+export interface AttendanceMetricsSummary {
+  totalSessions: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  stayedUntilEnd: number;
+  leftEarly: number;
+  unconfirmed: number;
+  attendanceRate: number | null;
+}
+
 export interface DailyReportSummary {
   totalParticipants: number;
   present: number;

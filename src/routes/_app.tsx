@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   ScrollText,
   ShieldCheck,
+  UserCheck,
   UserCog,
   Users,
   X,
@@ -59,6 +60,7 @@ function AuthenticatedAppLayout() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const isNavigating = useRouterState({ select: (state) => state.isLoading });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   useEffect(() => {
     setHydrated(true);
@@ -114,6 +116,14 @@ function AuthenticatedAppLayout() {
       label: "Participants",
       icon: Users,
       visible: true,
+      isActive: (path: string) => path === "/participants" || path === "/participants/",
+    },
+    {
+      to: "/participants/profile" as const,
+      label: "Participant Profile",
+      icon: UserCheck,
+      visible: true,
+      isActive: (path: string) => path.startsWith("/participants/") && path !== "/participants/",
     },
     {
       to: "/committees" as const,
@@ -210,21 +220,22 @@ function AuthenticatedAppLayout() {
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const active =
+              "isActive" in item && typeof item.isActive === "function"
+                ? item.isActive(pathname)
+                : pathname === item.to || pathname.startsWith(`${item.to}/`);
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                activeProps={{
-                  className:
-                    "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80",
-                }}
-                inactiveProps={{
-                  className: "text-muted-foreground hover:bg-muted hover:text-foreground",
-                }}
                 className={cn(
                   "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  active
+                    ? "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                   sidebarCollapsed && "justify-center px-0",
                 )}
+                aria-current={active ? "page" : undefined}
                 title={sidebarCollapsed ? item.label : undefined}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -291,19 +302,22 @@ function AuthenticatedAppLayout() {
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
               {navItems.map((item) => {
                 const Icon = item.icon;
+                const active =
+                  "isActive" in item && typeof item.isActive === "function"
+                    ? item.isActive(pathname)
+                    : pathname === item.to || pathname.startsWith(`${item.to}/`);
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
                     onClick={() => setMobileOpen(false)}
-                    activeProps={{
-                      className:
-                        "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80",
-                    }}
-                    inactiveProps={{
-                      className: "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    }}
-                    className="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors"
+                    className={cn(
+                      "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                      active
+                        ? "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                    aria-current={active ? "page" : undefined}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>

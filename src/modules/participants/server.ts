@@ -5,8 +5,10 @@ import {
   createParticipantRepo,
   deleteParticipantRepo,
   getParticipantDetailRepo,
+  listParticipantSwitcherOptionsRepo,
   listParticipantsRepo,
   regenerateQrTokenRepo,
+  resolveDefaultParticipantIdRepo,
   setParticipantStatusRepo,
   updateParticipantRepo,
 } from "./lib/store";
@@ -15,7 +17,9 @@ import type {
   ParticipantDetailResult,
   ParticipantListFilters,
   ParticipantListResult,
+  ParticipantProfilePageData,
   ParticipantRecord,
+  ParticipantSwitcherOption,
   UpdateParticipantInput,
 } from "./types";
 
@@ -35,6 +39,38 @@ export async function getParticipantDetail(
 ): Promise<ParticipantDetailResult> {
   assertPermission(actor, "participant:read");
   return getParticipantDetailRepo(db, id);
+}
+
+export async function listParticipantSwitcherOptions(
+  db: Database,
+  actor: AuthenticatedActor,
+): Promise<ParticipantSwitcherOption[]> {
+  assertPermission(actor, "participant:read");
+  return listParticipantSwitcherOptionsRepo(db);
+}
+
+export async function resolveDefaultParticipantId(
+  db: Database,
+  actor: AuthenticatedActor,
+): Promise<string | null> {
+  assertPermission(actor, "participant:read");
+  return resolveDefaultParticipantIdRepo(db);
+}
+
+export async function getParticipantProfilePageData(
+  db: Database,
+  actor: AuthenticatedActor,
+  id: string,
+): Promise<ParticipantProfilePageData> {
+  assertPermission(actor, "participant:read");
+  const [detail, switcherOptions] = await Promise.all([
+    getParticipantDetailRepo(db, id),
+    listParticipantSwitcherOptionsRepo(db),
+  ]);
+  return {
+    detail,
+    switcherOptions,
+  };
 }
 
 export async function createParticipant(

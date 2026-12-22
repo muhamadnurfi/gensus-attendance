@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertCircle,
   Edit3,
@@ -15,11 +15,7 @@ import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { QrCard } from "@/components/shared/qr-card";
-import {
-  ActiveStatusBadge,
-  AttendanceStatusBadge,
-  StayedUntilEndBadge,
-} from "@/components/shared/status-badges";
+import { ActiveStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,11 +23,10 @@ import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/select";
 import type { ParticipantStatus } from "@/lib/db/schema";
-import { formatDateDdMmYyyy, formatGroupDisplay, formatSessionTimeRange } from "@/lib/format-date";
+import { formatGroupDisplay } from "@/lib/format-date";
 import {
   createParticipantFn,
   deleteParticipantFn,
-  getParticipantDetailFn,
   listParticipantsFn,
   regenerateParticipantQrFn,
   setParticipantStatusFn,
@@ -40,15 +35,13 @@ import {
 import { hasPermission } from "@/modules/auth-access/permissions";
 import {
   formatBatchLabel,
-  type ParticipantDetailResult,
   type ParticipantListResult,
   type ParticipantRecord,
 } from "@/modules/participants/types";
-import { formatAttendanceRate } from "@/modules/reports/metrics";
 
 const DISPLAY_PAGE_SIZE = 20;
 
-export const Route = createFileRoute("/_app/participants")({
+export const Route = createFileRoute("/_app/participants/")({
   // Load up to 100 rows upfront so normal org sizes get instant 0 ms client-side filtering & pagination.
   loader: async () => listParticipantsFn({ data: { page: 1, pageSize: 100 } }),
   component: ParticipantsPage,
@@ -69,6 +62,7 @@ function ParticipantsPage() {
     setData(initialData);
     setIsCompleteDataset(initialData.total <= initialData.items.length);
   }, [initialData]);
+
   const [search, setSearch] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
   const [groupFilter, setGroupFilter] = useState("");
@@ -94,10 +88,6 @@ function ParticipantsPage() {
   // QR Modal
   const [qrParticipant, setQrParticipant] = useState<ParticipantRecord | null>(null);
   const [isRegeneratingQr, setIsRegeneratingQr] = useState(false);
-
-  // Detail & History Modal
-  const [detailData, setDetailData] = useState<ParticipantDetailResult | null>(null);
-  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
 
   const reload = useCallback(
     async (targetPage = 1) => {
@@ -339,16 +329,6 @@ function ParticipantsPage() {
     setDeleteTarget(record);
   }
 
-  async function openDetailModal(id: string) {
-    setIsLoadingDetail(true);
-    try {
-      const detail = await getParticipantDetailFn({ data: id });
-      setDetailData(detail);
-    } finally {
-      setIsLoadingDetail(false);
-    }
-  }
-
   const filteredAllItems = useMemo(() => {
     if (!isCompleteDataset) {
       return data.items;
@@ -395,7 +375,7 @@ function ParticipantsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Participants"
-        description="Master data peserta pengajian GENSUS. Participant tidak memiliki akun login."
+        description="Master data peserta pengajian GENSUS. Klik nama atau ikon profil untuk melihat Participant Profile & Attendance History."
         actions={
           canManage ? (
             <Button onClick={openCreateModal}>
@@ -540,7 +520,15 @@ function ParticipantsPage() {
                     <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
                       {item.participantId}
                     </td>
-                    <td className="px-4 py-3 font-medium text-foreground">{item.fullName}</td>
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      <Link
+                        to="/participants/$participantId"
+                        params={{ participantId: item.id }}
+                        className="rounded-sm hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {item.fullName}
+                      </Link>
+                    </td>
                     <td className="px-4 py-3">
                       <Badge tone="neutral">{formatBatchLabel(item.batch)}</Badge>
                     </td>
@@ -553,15 +541,15 @@ function ParticipantsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void openDetailModal(item.id)}
-                          aria-label={`Lihat detail ${item.fullName}`}
-                          title="Detail & Riwayat"
+                        <Link
+                          to="/participants/$participantId"
+                          params={{ participantId: item.id }}
+                          aria-label={`Lihat profil dan riwayat ${item.fullName}`}
+                          title="Participant Profile & Attendance History"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Button>
+                        </Link>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -767,95 +755,6 @@ function ParticipantsPage() {
             isRegenerating={isRegeneratingQr}
             onRegenerate={() => void handleRegenerateQr()}
           />
-        ) : null}
-      </Modal>
-
-      {/* Participant Detail & Attendance History Modal */}
-      <Modal
-        open={Boolean(detailData) || isLoadingDetail}
-        onClose={() => setDetailData(null)}
-        title={detailData ? detailData.participant.fullName : "Detail Participant"}
-        description={
-          detailData
-            ? [
-                detailData.participant.participantId,
-                formatBatchLabel(detailData.participant.batch),
-                detailData.participant.group,
-                detailData.participant.village,
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : undefined
-        }
-        className="max-w-2xl"
-      >
-        {isLoadingDetail ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            Memuat riwayat kehadiran…
-          </p>
-        ) : detailData ? (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Session Selesai</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {detailData.summary.completedSessions}
-                </p>
-              </div>
-              <div className="rounded-lg bg-status-positive-bg/60 p-3">
-                <p className="text-xs text-status-positive-fg">Present</p>
-                <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
-                  {detailData.summary.present}
-                </p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Attendance Rate</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {formatAttendanceRate(detailData.summary.attendanceRate)}
-                </p>
-              </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Sampai Selesai</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {detailData.summary.stayedUntilEnd}
-                </p>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-sm font-semibold text-foreground">Riwayat Kehadiran</h3>
-              {detailData.history.length === 0 ? (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Participant belum terdaftar pada Session mana pun.
-                </p>
-              ) : (
-                <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
-                  {detailData.history.map((entry) => (
-                    <li
-                      key={entry.sessionId}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-medium text-foreground">{entry.sessionName}</p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {formatDateDdMmYyyy(entry.sessionDate)} ·{" "}
-                          {formatSessionTimeRange(entry.startTime, entry.endTime, {
-                            includeZone: false,
-                          })}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <AttendanceStatusBadge status={entry.attendanceStatus} />
-                        {entry.attendanceStatus === "present" ? (
-                          <StayedUntilEndBadge value={entry.stayedUntilEnd} />
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
         ) : null}
       </Modal>
 
