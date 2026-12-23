@@ -9,6 +9,8 @@ import {
 import {
   BarChart3,
   CalendarDays,
+  ChevronDown,
+  ChevronsUpDown,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -24,7 +26,18 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AppBreadcrumb } from "@/components/shared/app-breadcrumb";
+import { getInitials } from "@/components/shared/eco-table";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   clearCachedClientActor,
   getCachedClientActor,
@@ -85,64 +98,113 @@ function AuthenticatedAppLayout() {
   const canManageCommittee = hasPermission(actor.role, "committee:read");
   const canViewAuditLogs = hasPermission(actor.role, "audit:read");
 
-  const navItems = [
-    {
-      to: "/dashboard" as const,
-      label: "Dashboard",
-      icon: LayoutDashboard,
-      visible: true,
-    },
-    {
-      to: "/sessions" as const,
-      label: "Sessions",
-      icon: CalendarDays,
-      visible: true,
-    },
-    {
-      to: "/history" as const,
-      label: "Session History",
-      icon: History,
-      visible: true,
-    },
-    {
-      to: "/daily-report" as const,
-      label: "Daily Report",
-      icon: ClipboardList,
-      visible: true,
-    },
-    {
-      to: "/recap" as const,
-      label: "Monthly Recap",
-      icon: BarChart3,
-      visible: true,
-    },
-    {
-      to: "/participants" as const,
-      label: "Participants",
-      icon: Users,
-      visible: true,
-      isActive: (path: string) => path === "/participants" || path === "/participants/",
-    },
-    {
-      to: "/participants/profile" as const,
-      label: "Participant Profile",
-      icon: UserCheck,
-      visible: true,
-      isActive: (path: string) => path.startsWith("/participants/") && path !== "/participants/",
-    },
-    {
-      to: "/committees" as const,
-      label: "Committee",
-      icon: UserCog,
-      visible: canManageCommittee,
-    },
-    {
-      to: "/audit-logs" as const,
-      label: "Audit Log",
-      icon: ScrollText,
-      visible: canViewAuditLogs,
-    },
-  ].filter((item) => item.visible);
+  type NavItem = {
+    to:
+      | "/dashboard"
+      | "/sessions"
+      | "/history"
+      | "/daily-report"
+      | "/recap"
+      | "/participants"
+      | "/participants/profile"
+      | "/committees"
+      | "/audit-logs";
+    label: string;
+    icon: typeof LayoutDashboard;
+    visible: boolean;
+    isActive?: (path: string) => boolean;
+  };
+
+  const navGroups: Array<{ id: string; label: string; items: NavItem[] }> = (
+    [
+      {
+        id: "overview",
+        label: "Overview",
+        items: [
+          {
+            to: "/dashboard",
+            label: "Dashboard",
+            icon: LayoutDashboard,
+            visible: true,
+          },
+        ],
+      },
+      {
+        id: "attendance",
+        label: "Attendance",
+        items: [
+          {
+            to: "/sessions",
+            label: "Sessions",
+            icon: CalendarDays,
+            visible: true,
+          },
+          {
+            to: "/history",
+            label: "Session History",
+            icon: History,
+            visible: true,
+          },
+          {
+            to: "/daily-report",
+            label: "Daily Report",
+            icon: ClipboardList,
+            visible: true,
+          },
+          {
+            to: "/recap",
+            label: "Monthly Recap",
+            icon: BarChart3,
+            visible: true,
+          },
+        ],
+      },
+      {
+        id: "directory",
+        label: "Directory",
+        items: [
+          {
+            to: "/participants",
+            label: "Participants",
+            icon: Users,
+            visible: true,
+            isActive: (path: string) => path === "/participants" || path === "/participants/",
+          },
+          {
+            to: "/participants/profile",
+            label: "Participant Profile",
+            icon: UserCheck,
+            visible: true,
+            isActive: (path: string) =>
+              path.startsWith("/participants/") && path !== "/participants/",
+          },
+        ],
+      },
+      {
+        id: "administration",
+        label: "Administration",
+        items: [
+          {
+            to: "/committees",
+            label: "Committee",
+            icon: UserCog,
+            visible: canManageCommittee,
+          },
+          {
+            to: "/audit-logs",
+            label: "Audit Log",
+            icon: ScrollText,
+            visible: canViewAuditLogs,
+          },
+        ],
+      },
+    ] satisfies Array<{ id: string; label: string; items: NavItem[] }>
+  )
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.visible),
+    }))
+    .filter((group) => group.items.length > 0);
 
   async function handleLogout() {
     if (isLoggingOut) return;
@@ -175,12 +237,12 @@ function AuthenticatedAppLayout() {
           <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
         </div>
       ) : null}
-      {/* Desktop Sidebar (sticky full-height dark charcoal rail #191C21) */}
+      {/* Desktop Sidebar (fixed full-height dark charcoal rail #191C21 — immune to body scroll-lock) */}
       <aside
         data-surface="dark"
         aria-label="Navigasi utama"
         className={cn(
-          "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-card transition-[width] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none lg:flex print:hidden",
+          "fixed inset-y-0 left-0 z-30 hidden h-dvh shrink-0 flex-col border-e border-border bg-card transition-[width] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none lg:flex print:hidden",
           sidebarCollapsed ? "w-[4.5rem]" : "w-64",
         )}
       >
@@ -223,54 +285,139 @@ function AuthenticatedAppLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active =
-              "isActive" in item && typeof item.isActive === "function"
-                ? item.isActive(pathname)
-                : pathname === item.to || pathname.startsWith(`${item.to}/`);
+        <nav
+          className={cn(
+            "flex-1 overflow-y-auto overscroll-contain p-3",
+            sidebarCollapsed ? "space-y-2" : "space-y-4",
+          )}
+        >
+          {navGroups.map((group, groupIndex) => {
+            const headingId = `sidebar-group-${group.id}`;
             return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex min-h-10 items-center gap-3 rounded-[31px] px-3.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active
-                    ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                  sidebarCollapsed && "justify-center rounded-full px-0",
-                )}
-                aria-current={active ? "page" : undefined}
-                title={sidebarCollapsed ? item.label : undefined}
+              <section
+                key={group.id}
+                aria-labelledby={sidebarCollapsed ? undefined : headingId}
+                aria-label={sidebarCollapsed ? group.label : undefined}
               >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {!sidebarCollapsed ? <span className="truncate">{item.label}</span> : null}
-              </Link>
+                {sidebarCollapsed ? (
+                  groupIndex > 0 ? (
+                    <hr className="mx-auto mb-2 w-6 border-0 border-t border-border/80" />
+                  ) : null
+                ) : (
+                  <p
+                    id={headingId}
+                    className="eco-mono-label px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/85"
+                  >
+                    {group.label}
+                  </p>
+                )}
+                <div className="space-y-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = item.isActive
+                      ? item.isActive(pathname)
+                      : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                    return (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={cn(
+                          "flex min-h-10 items-center gap-3 rounded-[31px] px-3.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          active
+                            ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
+                            : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                          sidebarCollapsed && "justify-center rounded-full px-0",
+                        )}
+                        aria-current={active ? "page" : undefined}
+                        title={sidebarCollapsed ? item.label : undefined}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {!sidebarCollapsed ? <span className="truncate">{item.label}</span> : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
             );
           })}
         </nav>
 
         <div className="border-t border-border p-3">
-          {!sidebarCollapsed ? (
-            <div className="mb-3 rounded-2xl border border-border bg-secondary/80 px-3 py-2.5">
-              <p className="truncate text-sm font-medium text-foreground">{actor.fullName}</p>
-              <p className="eco-mono-label truncate text-[11px] capitalize text-muted-foreground">
-                {actor.role} · {actor.email}
-              </p>
-            </div>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            aria-disabled={isLoggingOut ? "true" : undefined}
-            onClick={handleLogout}
-            className={cn("w-full", sidebarCollapsed && "px-0")}
-            title={sidebarCollapsed ? "Keluar" : undefined}
-          >
-            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {!sidebarCollapsed ? <span>Keluar</span> : null}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Menu akun ${actor.fullName}`}
+                title={sidebarCollapsed ? `${actor.fullName} (${actor.role})` : undefined}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-2xl border border-border bg-secondary/80 text-left transition-colors hover:border-brand-mid/70 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-brand-mid data-[state=open]:bg-secondary",
+                  sidebarCollapsed ? "h-11 justify-center p-0" : "px-3 py-2",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-primary ring-1 ring-inset ring-brand-mid/70"
+                >
+                  {getInitials(actor.fullName)}
+                </span>
+                {!sidebarCollapsed ? (
+                  <>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-foreground">
+                        {actor.fullName}
+                      </span>
+                      <span className="eco-mono-label block truncate text-[11px] capitalize text-muted-foreground">
+                        {actor.role}
+                      </span>
+                    </span>
+                    <ChevronsUpDown
+                      className="h-4 w-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </>
+                ) : null}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side={sidebarCollapsed ? "right" : "top"}
+              align={sidebarCollapsed ? "end" : "start"}
+              sideOffset={8}
+              className="w-60"
+            >
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex items-center gap-2.5 py-0.5">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-primary ring-1 ring-inset ring-brand-mid/80"
+                  >
+                    {getInitials(actor.fullName)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {actor.fullName}
+                    </p>
+                    <p className="eco-mono-label truncate text-[11px] text-muted-foreground">
+                      {actor.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <Badge tone={actor.role === "admin" ? "info" : "neutral"} className="capitalize">
+                    {actor.role}
+                  </Badge>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={isLoggingOut}
+                onSelect={() => void handleLogout()}
+              >
+                <LogOut aria-hidden="true" />
+                <span>{isLoggingOut ? "Keluar…" : "Keluar"}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
 
@@ -306,29 +453,43 @@ function AuthenticatedAppLayout() {
               </button>
             </div>
 
-            <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  "isActive" in item && typeof item.isActive === "function"
-                    ? item.isActive(pathname)
-                    : pathname === item.to || pathname.startsWith(`${item.to}/`);
+            <nav className="flex-1 space-y-4 overflow-y-auto overscroll-contain p-3">
+              {navGroups.map((group) => {
+                const headingId = `mobile-sidebar-group-${group.id}`;
                 return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileOpen(false)}
-                    className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-[31px] px-3.5 py-2.5 text-sm transition-colors",
-                      active
-                        ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
-                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                    )}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
+                  <section key={group.id} aria-labelledby={headingId}>
+                    <p
+                      id={headingId}
+                      className="eco-mono-label px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/85"
+                    >
+                      {group.label}
+                    </p>
+                    <div className="space-y-1">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = item.isActive
+                          ? item.isActive(pathname)
+                          : pathname === item.to || pathname.startsWith(`${item.to}/`);
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setMobileOpen(false)}
+                            className={cn(
+                              "flex min-h-11 items-center gap-3 rounded-[31px] px-3.5 py-2.5 text-sm transition-colors",
+                              active
+                                ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
+                                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                            )}
+                            aria-current={active ? "page" : undefined}
+                          >
+                            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span>{item.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
                 );
               })}
             </nav>
@@ -354,7 +515,12 @@ function AuthenticatedAppLayout() {
       ) : null}
 
       {/* Main Content Shell */}
-      <div className="flex min-w-0 w-full max-w-full flex-1 flex-col">
+      <div
+        className={cn(
+          "flex min-w-0 w-full max-w-full flex-1 flex-col transition-[padding-left] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none print:pl-0",
+          sidebarCollapsed ? "lg:pl-[4.5rem]" : "lg:pl-64",
+        )}
+      >
         <header
           data-surface="dark"
           className="sticky top-0 z-20 flex h-16 w-full max-w-full items-center justify-between gap-3 border-b border-border bg-card px-4 lg:hidden print:hidden"
@@ -373,9 +539,48 @@ function AuthenticatedAppLayout() {
               <span className="truncate font-semibold tracking-tight">GENSUS</span>
             </div>
           </div>
-          <span className="eco-mono-label shrink-0 rounded-full border border-brand-mid/40 bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium capitalize text-primary">
-            {actor.role}
-          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={`Menu akun ${actor.fullName}`}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-secondary/90 py-1 pr-2.5 pl-1.5 text-foreground transition-colors hover:border-brand-mid/70 hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[11px] font-semibold text-primary ring-1 ring-inset ring-brand-mid/70"
+                >
+                  {getInitials(actor.fullName)}
+                </span>
+                <span className="eco-mono-label text-[11px] font-medium capitalize text-foreground">
+                  {actor.role}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" sideOffset={8} className="w-60">
+              <DropdownMenuLabel className="font-normal">
+                <p className="truncate text-sm font-semibold text-foreground">{actor.fullName}</p>
+                <p className="eco-mono-label truncate text-[11px] text-muted-foreground">
+                  {actor.email}
+                </p>
+                <div className="mt-2">
+                  <Badge tone={actor.role === "admin" ? "info" : "neutral"} className="capitalize">
+                    {actor.role}
+                  </Badge>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={isLoggingOut}
+                onSelect={() => void handleLogout()}
+              >
+                <LogOut aria-hidden="true" />
+                <span>{isLoggingOut ? "Keluar…" : "Keluar"}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </header>
 
         <main
@@ -383,6 +588,7 @@ function AuthenticatedAppLayout() {
           tabIndex={-1}
           className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 py-6 focus:outline-none sm:px-6 lg:py-8"
         >
+          <AppBreadcrumb className="mb-4" />
           <Outlet />
         </main>
       </div>

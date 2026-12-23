@@ -6,7 +6,13 @@ import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { getSessionHistoryFn } from "@/lib/server/reports.functions";
 import { formatAttendanceRate } from "@/modules/reports/metrics";
@@ -187,13 +193,14 @@ function SessionHistoryPage() {
             <Label htmlFor="hist-sort" className="text-xs text-muted-foreground">
               Urutan
             </Label>
-            <Select
-              id="hist-sort"
-              value={sort}
-              onChange={(event) => setSort(event.target.value as "newest" | "oldest")}
-            >
-              <option value="newest">Terbaru</option>
-              <option value="oldest">Terlama</option>
+            <Select value={sort} onValueChange={(value) => setSort(value as "newest" | "oldest")}>
+              <SelectTrigger id="hist-sort">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Terbaru</SelectItem>
+                <SelectItem value="oldest">Terlama</SelectItem>
+              </SelectContent>
             </Select>
           </div>
         </div>

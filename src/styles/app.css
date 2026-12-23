@@ -419,11 +419,44 @@ a.eco-surface:hover {
     opacity var(--modal-close-dur) var(--modal-ease);
 }
 
+/* DropdownMenu subtle scale + fade entrance/exit */
+@keyframes eco-dropdown-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes eco-dropdown-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+}
+
+.eco-dropdown-content[data-state="open"] {
+  animation: eco-dropdown-in var(--duration-quick) var(--ease-smooth-out) both;
+}
+
+.eco-dropdown-content[data-state="closed"] {
+  animation: eco-dropdown-out 110ms var(--ease-smooth-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .t-modal,
   .t-modal.is-closing,
   .t-modal-backdrop,
   .t-modal-backdrop.is-closing,
+  .eco-dropdown-content[data-state="open"],
+  .eco-dropdown-content[data-state="closed"],
   .eco-surface,
   a.eco-surface:hover,
   .eco-reveal {

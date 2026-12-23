@@ -1,8 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
-  ArrowLeft,
   CalendarDays,
+  ChevronDown,
   Clock,
   Download,
   ExternalLink,
@@ -26,10 +26,25 @@ import {
 } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AttendanceStatus } from "@/lib/db/schema";
 import {
   exportParticipantProfileCsv,
@@ -65,16 +80,6 @@ function ParticipantProfileErrorState({ error }: { error: unknown }) {
 
   return (
     <div className="space-y-6">
-      <div className="print:hidden">
-        <Link
-          to="/participants"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Kembali ke Participants</span>
-        </Link>
-      </div>
-
       <section
         role="alert"
         className="rounded-xl border border-destructive/30 bg-card px-6 py-10 text-center shadow-2xs"
@@ -217,17 +222,6 @@ function ParticipantProfilePage() {
 
   return (
     <div className="space-y-6">
-      {/* Back navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Link
-          to="/participants"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Kembali ke Participants</span>
-        </Link>
-      </div>
-
       <PageHeader
         title="Participant Profile & Attendance History"
         description="Ringkasan identitas, statistik partisipasi, dan riwayat kehadiran pada seluruh sesi berstatus Selesai."
@@ -238,51 +232,49 @@ function ParticipantProfilePage() {
               <span>QR Code</span>
             </Button>
             {canExport ? (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={exporting !== null}
-                  onClick={() => void handleExport("pdf")}
-                >
-                  {exporting === "pdf" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <FileText className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>PDF</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={exporting !== null}
-                  onClick={() => void handleExport("excel")}
-                >
-                  {exporting === "excel" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Excel</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={exporting !== null}
-                  onClick={() => void handleExport("csv")}
-                >
-                  {exporting === "csv" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>CSV</span>
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  <Printer className="h-4 w-4" aria-hidden="true" />
-                  <span>Print</span>
-                </Button>
-              </>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={exporting !== null}>
+                    {exporting !== null ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{exporting !== null ? "Mengekspor…" : "Export"}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel>Export Riwayat</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onSelect={() => void handleExport("excel")}
+                  >
+                    <FileSpreadsheet aria-hidden="true" />
+                    <span>Export Excel (.xlsx)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onSelect={() => void handleExport("pdf")}
+                  >
+                    <FileText aria-hidden="true" />
+                    <span>Export PDF (.pdf)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onSelect={() => void handleExport("csv")}
+                  >
+                    <Download aria-hidden="true" />
+                    <span>Export CSV (.csv)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => window.print()}>
+                    <Printer aria-hidden="true" />
+                    <span>Print / Cetak</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
           </div>
         }
@@ -324,11 +316,8 @@ function ParticipantProfilePage() {
                 Pindah Participant
               </Label>
               <Select
-                id="participant-switcher"
-                aria-label="Pilih Participant"
                 value={participant.id}
-                onChange={(event) => {
-                  const nextId = event.target.value;
+                onValueChange={(nextId) => {
                   if (nextId && nextId !== participant.id) {
                     void navigate({
                       to: "/participants/$participantId",
@@ -337,12 +326,17 @@ function ParticipantProfilePage() {
                   }
                 }}
               >
-                {switcherOptions.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.participantId} — {option.fullName}
-                    {option.status === "inactive" ? " (Nonaktif)" : ""}
-                  </option>
-                ))}
+                <SelectTrigger id="participant-switcher" aria-label="Pilih Participant">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {switcherOptions.map((option) => (
+                    <SelectItem key={option.id} value={option.id}>
+                      {option.participantId} — {option.fullName}
+                      {option.status === "inactive" ? " (Nonaktif)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           ) : null}
@@ -550,18 +544,22 @@ function ParticipantProfilePage() {
               Attendance Status
             </Label>
             <Select
-              id="profile-status"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as "" | AttendanceStatus);
+              value={statusFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) => {
+                setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as AttendanceStatus));
                 setPage(1);
               }}
             >
-              <option value="">Semua Status</option>
-              <option value="present">Present</option>
-              <option value="excused">Excused (Izin)</option>
-              <option value="sick">Sick (Sakit)</option>
-              <option value="absent">Absent</option>
+              <SelectTrigger id="profile-status">
+                <SelectValue placeholder="Semua Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+                <SelectItem value="present">Present</SelectItem>
+                <SelectItem value="excused">Excused (Izin)</SelectItem>
+                <SelectItem value="sick">Sick (Sakit)</SelectItem>
+                <SelectItem value="absent">Absent</SelectItem>
+              </SelectContent>
             </Select>
           </div>
         </div>

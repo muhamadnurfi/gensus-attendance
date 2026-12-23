@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const E2E_ACCOUNTS = {
   admin: {
@@ -47,8 +47,28 @@ export async function openNavAndGetRegion(page: Page) {
   return page.getByRole("complementary", { name: "Navigasi utama" });
 }
 
+export async function selectDropdownOption(
+  page: Page,
+  scope: Page | Locator,
+  label: string | RegExp,
+  optionName: string | RegExp,
+): Promise<void> {
+  await scope.getByLabel(label).click();
+  await page
+    .getByRole("option", { name: optionName, exact: typeof optionName === "string" })
+    .click();
+}
+
 export async function logout(page: Page): Promise<void> {
   const navRegion = await openNavAndGetRegion(page);
-  await navRegion.getByRole("button", { name: "Keluar" }).click();
+  const directLogoutButton = navRegion.getByRole("button", { name: "Keluar" });
+  if (await directLogoutButton.isVisible()) {
+    await directLogoutButton.click();
+    await expect(page).toHaveURL(/\/login$/);
+    return;
+  }
+
+  await navRegion.getByRole("button", { name: /Menu akun/i }).click();
+  await page.getByRole("menuitem", { name: "Keluar" }).click();
   await expect(page).toHaveURL(/\/login$/);
 }

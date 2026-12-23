@@ -1,4 +1,10 @@
-import { Select } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
 const HOURS_00_TO_24 = Array.from({ length: 25 }, (_, i) => String(i).padStart(2, "0"));
@@ -65,35 +71,40 @@ export function TimeInput24h({
 
   return (
     <div className={cn("flex items-center gap-1.5", className)}>
-      <Select
-        id={id}
-        aria-label={`Jam ${label} (00 sampai ${allowMidnightEnd ? "24" : "23"})`}
-        value={hour}
-        onChange={(event) => handleHourChange(event.target.value)}
-        className="tabular-nums"
-      >
-        {hours.map((h) => (
-          <option key={h} value={h}>
-            {h}
-          </option>
-        ))}
+      <Select value={hour} onValueChange={handleHourChange}>
+        <SelectTrigger
+          id={id}
+          aria-label={`Jam ${label} (00 sampai ${allowMidnightEnd ? "24" : "23"})`}
+          className="tabular-nums"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {hours.map((h) => (
+            <SelectItem key={h} value={h} className="tabular-nums">
+              {h}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
       <span aria-hidden="true" className="select-none font-semibold text-muted-foreground">
         .
       </span>
       <Select
-        id={`${id}-minute`}
-        aria-label={`Menit ${label}`}
         value={isHour24 ? "00" : minute}
         disabled={isHour24}
-        onChange={(event) => handleMinuteChange(event.target.value)}
-        className="tabular-nums"
+        onValueChange={handleMinuteChange}
       >
-        {(isHour24 ? ["00"] : MINUTES_00_TO_59).map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
+        <SelectTrigger id={`${id}-minute`} aria-label={`Menit ${label}`} className="tabular-nums">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(isHour24 ? ["00"] : MINUTES_00_TO_59).map((m) => (
+            <SelectItem key={m} value={m} className="tabular-nums">
+              {m}
+            </SelectItem>
+          ))}
+        </SelectContent>
       </Select>
     </div>
   );

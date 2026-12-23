@@ -9,7 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AuditAction, AuditTargetType, UserRole } from "@/lib/db/schema";
 import { listAuditLogsFn } from "@/lib/server/audit.functions";
 import type { AuditLogListResult, AuditLogRecord, AuditSnapshot } from "@/modules/audit/types";
@@ -356,20 +366,28 @@ function AuditLogPage() {
               Tipe Aktivitas
             </Label>
             <Select
-              id="audit-action"
-              value={actionFilter}
-              onChange={(event) => setActionFilter(event.target.value as AuditAction | "")}
+              value={actionFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) =>
+                setActionFilter(value === SELECT_ALL_VALUE ? "" : (value as AuditAction))
+              }
             >
-              <option value="">Semua Aktivitas</option>
-              {ACTION_GROUPS.map((group) => (
-                <optgroup key={group.groupLabel} label={group.groupLabel}>
-                  {group.actions.map((action) => (
-                    <option key={action} value={action}>
-                      {ACTION_META[action].label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
+              <SelectTrigger id="audit-action">
+                <SelectValue placeholder="Semua Aktivitas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Aktivitas</SelectItem>
+                {ACTION_GROUPS.map((group) => (
+                  <SelectGroup key={group.groupLabel}>
+                    <SelectSeparator />
+                    <SelectLabel>{group.groupLabel}</SelectLabel>
+                    {group.actions.map((action) => (
+                      <SelectItem key={action} value={action}>
+                        {ACTION_META[action].label}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -378,13 +396,19 @@ function AuditLogPage() {
               Role Aktor
             </Label>
             <Select
-              id="audit-role"
-              value={actorRoleFilter}
-              onChange={(event) => setActorRoleFilter(event.target.value as UserRole | "")}
+              value={actorRoleFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) =>
+                setActorRoleFilter(value === SELECT_ALL_VALUE ? "" : (value as UserRole))
+              }
             >
-              <option value="">Semua Role</option>
-              <option value="admin">Admin</option>
-              <option value="panitia">Panitia</option>
+              <SelectTrigger id="audit-role">
+                <SelectValue placeholder="Semua Role" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Role</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="panitia">Panitia</SelectItem>
+              </SelectContent>
             </Select>
           </div>
 

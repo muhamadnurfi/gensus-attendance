@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Calendar,
   Check,
+  ChevronDown,
   Download,
   ExternalLink,
   FileSpreadsheet,
@@ -19,9 +20,24 @@ import { PageHeader } from "@/components/shared/page-header";
 import { AttendanceStatusBadge, SessionStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AttendanceStatus } from "@/lib/db/schema";
 import {
   exportDailyReportCsv,
@@ -223,53 +239,53 @@ function DailyReportPage() {
         actions={
           canExport ? (
             <div className="flex flex-wrap gap-2 print:hidden">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canDownloadNow}
-                aria-disabled={exporting !== null || !canDownloadNow ? "true" : undefined}
-                onClick={() => void handleExportExcel()}
-              >
-                {exporting === "excel" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>Export Excel</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canDownloadNow}
-                aria-disabled={exporting !== null || !canDownloadNow ? "true" : undefined}
-                onClick={() => void handleExportPdf()}
-              >
-                {exporting === "pdf" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FileText className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>Export PDF</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canDownloadNow}
-                aria-disabled={exporting !== null || !canDownloadNow ? "true" : undefined}
-                onClick={handleExportCsv}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Export CSV</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canDownloadNow}
-                onClick={() => window.print()}
-              >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>Print</span>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!canDownloadNow || exporting !== null}
+                  >
+                    {exporting !== null ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{exporting !== null ? "Mengekspor…" : "Export"}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel>Export Daily Report</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={!canDownloadNow || exporting !== null}
+                    onSelect={() => void handleExportExcel()}
+                  >
+                    <FileSpreadsheet aria-hidden="true" />
+                    <span>Export Excel (.xlsx)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!canDownloadNow || exporting !== null}
+                    onSelect={() => void handleExportPdf()}
+                  >
+                    <FileText aria-hidden="true" />
+                    <span>Export PDF (.pdf)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={!canDownloadNow || exporting !== null}
+                    onSelect={handleExportCsv}
+                  >
+                    <Download aria-hidden="true" />
+                    <span>Export CSV (.csv)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem disabled={!canDownloadNow} onSelect={() => window.print()}>
+                    <Printer aria-hidden="true" />
+                    <span>Print / Cetak</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ) : undefined
         }
@@ -296,20 +312,20 @@ function DailyReportPage() {
               Sesi ({baseReport.sessionsOnDate.length})
             </Label>
             <Select
-              id="daily-session"
-              value={selectedSessionId}
+              value={selectedSessionId || undefined}
               disabled={baseReport.sessionsOnDate.length === 0}
-              onChange={(event) => void loadDateOrSession(selectedDate, event.target.value)}
+              onValueChange={(value) => void loadDateOrSession(selectedDate, value)}
             >
-              {baseReport.sessionsOnDate.length === 0 ? (
-                <option value="">Tidak ada sesi</option>
-              ) : (
-                baseReport.sessionsOnDate.map((s) => (
-                  <option key={s.id} value={s.id}>
+              <SelectTrigger id="daily-session">
+                <SelectValue placeholder="Tidak ada sesi" />
+              </SelectTrigger>
+              <SelectContent>
+                {baseReport.sessionsOnDate.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
                     {s.sessionName}
-                  </option>
-                ))
-              )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -337,16 +353,20 @@ function DailyReportPage() {
               Kelompok
             </Label>
             <Select
-              id="daily-group"
-              value={groupFilter}
-              onChange={(event) => setGroupFilter(event.target.value)}
+              value={groupFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) => setGroupFilter(value === SELECT_ALL_VALUE ? "" : value)}
             >
-              <option value="">Semua Kelompok</option>
-              {baseReport.filterOptions.groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
+              <SelectTrigger id="daily-group">
+                <SelectValue placeholder="Semua Kelompok" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Kelompok</SelectItem>
+                {baseReport.filterOptions.groups.map((g) => (
+                  <SelectItem key={g} value={g}>
+                    {g}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -355,16 +375,20 @@ function DailyReportPage() {
               Desa
             </Label>
             <Select
-              id="daily-village"
-              value={villageFilter}
-              onChange={(event) => setVillageFilter(event.target.value)}
+              value={villageFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) => setVillageFilter(value === SELECT_ALL_VALUE ? "" : value)}
             >
-              <option value="">Semua Desa</option>
-              {baseReport.filterOptions.villages.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
+              <SelectTrigger id="daily-village">
+                <SelectValue placeholder="Semua Desa" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Desa</SelectItem>
+                {baseReport.filterOptions.villages.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {v}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -373,15 +397,21 @@ function DailyReportPage() {
               Status Kehadiran
             </Label>
             <Select
-              id="daily-status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as "" | AttendanceStatus)}
+              value={statusFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) =>
+                setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as AttendanceStatus))
+              }
             >
-              <option value="">Semua Status</option>
-              <option value="present">Present</option>
-              <option value="excused">Excused (Izin)</option>
-              <option value="sick">Sick (Sakit)</option>
-              <option value="absent">Absent</option>
+              <SelectTrigger id="daily-status">
+                <SelectValue placeholder="Semua Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+                <SelectItem value="present">Present</SelectItem>
+                <SelectItem value="excused">Excused (Izin)</SelectItem>
+                <SelectItem value="sick">Sick (Sakit)</SelectItem>
+                <SelectItem value="absent">Absent</SelectItem>
+              </SelectContent>
             </Select>
           </div>
         </div>

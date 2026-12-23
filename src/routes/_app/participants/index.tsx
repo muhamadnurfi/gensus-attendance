@@ -4,6 +4,7 @@ import {
   Edit3,
   Eye,
   Loader2,
+  MoreHorizontal,
   Plus,
   Power,
   QrCode,
@@ -19,10 +20,25 @@ import { QrCard } from "@/components/shared/qr-card";
 import { ActiveStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { ParticipantStatus } from "@/lib/db/schema";
 import { formatGroupDisplay } from "@/lib/format-date";
 import {
@@ -419,52 +435,70 @@ function ParticipantsPage() {
           </div>
 
           <Select
-            aria-label="Filter Batch"
-            value={batchFilter}
-            onChange={(event) => setBatchFilter(event.target.value)}
+            value={batchFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) => setBatchFilter(value === SELECT_ALL_VALUE ? "" : value)}
           >
-            <option value="">Semua Batch</option>
-            {data.filterOptions.batches.map((batch) => (
-              <option key={batch} value={String(batch)}>
-                {formatBatchLabel(batch)}
-              </option>
-            ))}
+            <SelectTrigger aria-label="Filter Batch">
+              <SelectValue placeholder="Semua Batch" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Batch</SelectItem>
+              {data.filterOptions.batches.map((batch) => (
+                <SelectItem key={batch} value={String(batch)}>
+                  {formatBatchLabel(batch)}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
 
           <Select
-            aria-label="Filter Kelompok"
-            value={groupFilter}
-            onChange={(event) => setGroupFilter(event.target.value)}
+            value={groupFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) => setGroupFilter(value === SELECT_ALL_VALUE ? "" : value)}
           >
-            <option value="">Semua Kelompok</option>
-            {data.filterOptions.groups.map((group) => (
-              <option key={group} value={group}>
-                {group}
-              </option>
-            ))}
+            <SelectTrigger aria-label="Filter Kelompok">
+              <SelectValue placeholder="Semua Kelompok" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Kelompok</SelectItem>
+              {data.filterOptions.groups.map((group) => (
+                <SelectItem key={group} value={group}>
+                  {group}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
 
           <Select
-            aria-label="Filter Desa"
-            value={villageFilter}
-            onChange={(event) => setVillageFilter(event.target.value)}
+            value={villageFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) => setVillageFilter(value === SELECT_ALL_VALUE ? "" : value)}
           >
-            <option value="">Semua Desa</option>
-            {data.filterOptions.villages.map((village) => (
-              <option key={village} value={village}>
-                {village}
-              </option>
-            ))}
+            <SelectTrigger aria-label="Filter Desa">
+              <SelectValue placeholder="Semua Desa" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Desa</SelectItem>
+              {data.filterOptions.villages.map((village) => (
+                <SelectItem key={village} value={village}>
+                  {village}
+                </SelectItem>
+              ))}
+            </SelectContent>
           </Select>
 
           <Select
-            aria-label="Filter Status"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value as "" | ParticipantStatus)}
+            value={statusFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) =>
+              setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as ParticipantStatus))
+            }
           >
-            <option value="">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
+            <SelectTrigger aria-label="Filter Status">
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+              <SelectItem value="active">Aktif</SelectItem>
+              <SelectItem value="inactive">Nonaktif</SelectItem>
+            </SelectContent>
           </Select>
         </div>
 
@@ -558,64 +592,62 @@ function ParticipantsPage() {
                       <ActiveStatusBadge status={item.status} />
                     </td>
                     <td>
-                      <div className="flex items-center justify-end gap-1">
-                        <Link
-                          to="/participants/$participantId"
-                          params={{ participantId: item.id }}
-                          aria-label={`Lihat profil dan riwayat ${item.fullName}`}
-                          title="Participant Profile & Attendance History"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <Eye className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setQrParticipant(item)}
-                          aria-label={`Lihat QR Code ${item.fullName}`}
-                          title="Preview & Cetak QR"
-                          className="h-8 w-8 p-0"
-                        >
-                          <QrCode className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        {canManage ? (
-                          <>
+                      <div className="flex items-center justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => openEditModal(item)}
-                              aria-label={`Edit ${item.fullName}`}
-                              title="Edit"
-                              className="h-8 w-8 p-0"
+                              aria-label={`Aksi untuk ${item.fullName}`}
+                              title="Menu aksi"
+                              className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
                             >
-                              <Edit3 className="h-4 w-4" aria-hidden="true" />
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                             </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void handleToggleStatus(item)}
-                              aria-label={
-                                item.status === "active"
-                                  ? `Nonaktifkan ${item.fullName}`
-                                  : `Aktifkan ${item.fullName}`
-                              }
-                              title={item.status === "active" ? "Nonaktifkan" : "Aktifkan"}
-                              className="h-8 w-8 p-0"
-                            >
-                              <Power className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => void handleDelete(item)}
-                              aria-label={`Hapus ${item.fullName}`}
-                              title="Hapus"
-                              className="h-8 w-8 p-0"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
-                            </Button>
-                          </>
-                        ) : null}
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-52">
+                            <DropdownMenuLabel className="truncate font-medium text-foreground">
+                              {item.fullName}
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                              <Link
+                                to="/participants/$participantId"
+                                params={{ participantId: item.id }}
+                              >
+                                <Eye aria-hidden="true" />
+                                <span>Lihat Profil &amp; Riwayat</span>
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => setQrParticipant(item)}>
+                              <QrCode aria-hidden="true" />
+                              <span>Lihat QR Code</span>
+                            </DropdownMenuItem>
+                            {canManage ? (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => openEditModal(item)}>
+                                  <Edit3 aria-hidden="true" />
+                                  <span>Edit Participant</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => void handleToggleStatus(item)}>
+                                  <Power aria-hidden="true" />
+                                  <span>
+                                    {item.status === "active" ? "Nonaktifkan" : "Aktifkan"}
+                                  </span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => handleDelete(item)}
+                                >
+                                  <Trash2 aria-hidden="true" />
+                                  <span>Hapus Participant</span>
+                                </DropdownMenuItem>
+                              </>
+                            ) : null}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </td>
                   </tr>

@@ -1,6 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
-  ArrowLeft,
   Ban,
   CheckCircle2,
   ClipboardCheck,
@@ -25,7 +24,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AttendanceStatus, SessionStatus } from "@/lib/db/schema";
 import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
 import { useLiveSync } from "@/lib/hooks/use-live-sync";
@@ -363,38 +369,29 @@ function SessionDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link
-          to="/sessions"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Kembali ke Daftar Session</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          {session.status === "ongoing" ? (
-            <Badge tone="positive">
-              <span
-                className="h-1.5 w-1.5 rounded-full bg-status-positive-fg motion-safe:animate-pulse"
-                aria-hidden="true"
-              />
-              <span>Sinkron otomatis</span>
-            </Badge>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={isSyncing}
-            onClick={() => void syncNow()}
-            aria-label="Segarkan data kehadiran"
-          >
-            <RefreshCw
-              className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {session.status === "ongoing" ? (
+          <Badge tone="positive">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-status-positive-fg motion-safe:animate-pulse"
               aria-hidden="true"
             />
-            <span>Segarkan</span>
-          </Button>
-        </div>
+            <span>Sinkron otomatis</span>
+          </Badge>
+        ) : null}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={isSyncing}
+          onClick={() => void syncNow()}
+          aria-label="Segarkan data kehadiran"
+        >
+          <RefreshCw
+            className={cn("h-3.5 w-3.5", isSyncing && "animate-spin")}
+            aria-hidden="true"
+          />
+          <span>Segarkan</span>
+        </Button>
       </div>
 
       {/* Session Header */}
@@ -575,15 +572,21 @@ function SessionDetailPage() {
                 />
               </div>
               <Select
-                aria-label="Filter status kehadiran"
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as "" | AttendanceStatus)}
+                value={statusFilter || SELECT_ALL_VALUE}
+                onValueChange={(value) =>
+                  setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as AttendanceStatus))
+                }
               >
-                <option value="">Semua Attendance Status</option>
-                <option value="present">Present</option>
-                <option value="sick">Sick</option>
-                <option value="excused">Excused</option>
-                <option value="absent">Absent</option>
+                <SelectTrigger aria-label="Filter status kehadiran">
+                  <SelectValue placeholder="Semua Attendance Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SELECT_ALL_VALUE}>Semua Attendance Status</SelectItem>
+                  <SelectItem value="present">Present</SelectItem>
+                  <SelectItem value="sick">Sick</SelectItem>
+                  <SelectItem value="excused">Excused</SelectItem>
+                  <SelectItem value="absent">Absent</SelectItem>
+                </SelectContent>
               </Select>
             </div>
           </section>
@@ -643,22 +646,29 @@ function SessionDetailPage() {
                             {canEditAttendanceNow ? (
                               <div className="flex items-center gap-2">
                                 <Select
-                                  aria-label={`Attendance status untuk ${row.fullName}`}
                                   value={row.attendanceStatus}
                                   disabled={isRowBusy}
-                                  onChange={(event) =>
+                                  onValueChange={(value) =>
                                     void handleStatusChange(
                                       row.participantUuid,
                                       row.fullName,
-                                      event.target.value as AttendanceStatus,
+                                      value as AttendanceStatus,
                                     )
                                   }
-                                  className="h-10 max-w-36 text-base sm:h-9 sm:text-xs"
                                 >
-                                  <option value="present">Present</option>
-                                  <option value="sick">Sick</option>
-                                  <option value="excused">Excused</option>
-                                  <option value="absent">Absent</option>
+                                  <SelectTrigger
+                                    size="sm"
+                                    aria-label={`Attendance status untuk ${row.fullName}`}
+                                    className="max-w-36"
+                                  >
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="present">Present</SelectItem>
+                                    <SelectItem value="sick">Sick</SelectItem>
+                                    <SelectItem value="excused">Excused</SelectItem>
+                                    <SelectItem value="absent">Absent</SelectItem>
+                                  </SelectContent>
                                 </Select>
                                 {isRowBusy ? (
                                   <Loader2

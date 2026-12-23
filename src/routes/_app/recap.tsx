@@ -1,13 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FileSpreadsheet, FileText, Loader2, Printer, RotateCcw, Search } from "lucide-react";
+import {
+  ChevronDown,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Printer,
+  RotateCcw,
+  Search,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AttendanceStatus } from "@/lib/db/schema";
 import { exportMonthlyRecapExcel, exportMonthlyRecapPdf } from "@/lib/export/monthly-recap-export";
 import { getMonthlyRecapFn } from "@/lib/server/reports.functions";
@@ -201,36 +225,42 @@ function MonthlyRecapPage() {
         actions={
           canExport ? (
             <div className="flex flex-wrap gap-2 print:hidden">
-              <Button
-                variant="outline"
-                size="sm"
-                aria-disabled={exporting !== null ? "true" : undefined}
-                onClick={() => void handleExportExcel()}
-              >
-                {exporting === "excel" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>Export Excel</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-disabled={exporting !== null ? "true" : undefined}
-                onClick={() => void handleExportPdf()}
-              >
-                {exporting === "pdf" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <FileText className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>Export PDF</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => window.print()}>
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>Print</span>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={exporting !== null}>
+                    {exporting !== null ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    <span>{exporting !== null ? "Mengekspor…" : "Export"}</span>
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuLabel>Export Monthly Recap</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onSelect={() => void handleExportExcel()}
+                  >
+                    <FileSpreadsheet aria-hidden="true" />
+                    <span>Export Excel (.xlsx)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    disabled={exporting !== null}
+                    onSelect={() => void handleExportPdf()}
+                  >
+                    <FileText aria-hidden="true" />
+                    <span>Export PDF (.pdf)</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => window.print()}>
+                    <Printer aria-hidden="true" />
+                    <span>Print / Cetak</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ) : undefined
         }
@@ -244,15 +274,19 @@ function MonthlyRecapPage() {
               Bulan
             </Label>
             <Select
-              id="recap-month"
               value={String(month)}
-              onChange={(event) => setMonth(Number.parseInt(event.target.value, 10))}
+              onValueChange={(value) => setMonth(Number.parseInt(value, 10))}
             >
-              {MONTHS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
+              <SelectTrigger id="recap-month">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {MONTHS.map((m) => (
+                  <SelectItem key={m.value} value={String(m.value)}>
+                    {m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -261,15 +295,19 @@ function MonthlyRecapPage() {
               Tahun
             </Label>
             <Select
-              id="recap-year"
               value={String(year)}
-              onChange={(event) => setYear(Number.parseInt(event.target.value, 10))}
+              onValueChange={(value) => setYear(Number.parseInt(value, 10))}
             >
-              {yearOptions.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
+              <SelectTrigger id="recap-year">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {yearOptions.map((y) => (
+                  <SelectItem key={y} value={String(y)}>
+                    {y}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -297,16 +335,20 @@ function MonthlyRecapPage() {
               Kelompok
             </Label>
             <Select
-              id="recap-group"
-              value={groupFilter}
-              onChange={(event) => setGroupFilter(event.target.value)}
+              value={groupFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) => setGroupFilter(value === SELECT_ALL_VALUE ? "" : value)}
             >
-              <option value="">Semua Kelompok</option>
-              {recap.filterOptions.groups.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
+              <SelectTrigger id="recap-group">
+                <SelectValue placeholder="Semua Kelompok" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Kelompok</SelectItem>
+                {recap.filterOptions.groups.map((g) => (
+                  <SelectItem key={g} value={g}>
+                    {g}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -315,16 +357,20 @@ function MonthlyRecapPage() {
               Desa
             </Label>
             <Select
-              id="recap-village"
-              value={villageFilter}
-              onChange={(event) => setVillageFilter(event.target.value)}
+              value={villageFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) => setVillageFilter(value === SELECT_ALL_VALUE ? "" : value)}
             >
-              <option value="">Semua Desa</option>
-              {recap.filterOptions.villages.map((v) => (
-                <option key={v} value={v}>
-                  {v}
-                </option>
-              ))}
+              <SelectTrigger id="recap-village">
+                <SelectValue placeholder="Semua Desa" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Desa</SelectItem>
+                {recap.filterOptions.villages.map((v) => (
+                  <SelectItem key={v} value={v}>
+                    {v}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
@@ -333,15 +379,21 @@ function MonthlyRecapPage() {
               Attendance Status
             </Label>
             <Select
-              id="recap-status"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as "" | AttendanceStatus)}
+              value={statusFilter || SELECT_ALL_VALUE}
+              onValueChange={(value) =>
+                setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as AttendanceStatus))
+              }
             >
-              <option value="">Semua Status</option>
-              <option value="present">Present</option>
-              <option value="sick">Sick</option>
-              <option value="excused">Excused</option>
-              <option value="absent">Absent</option>
+              <SelectTrigger id="recap-status">
+                <SelectValue placeholder="Semua Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+                <SelectItem value="present">Present</SelectItem>
+                <SelectItem value="sick">Sick</SelectItem>
+                <SelectItem value="excused">Excused</SelectItem>
+                <SelectItem value="absent">Absent</SelectItem>
+              </SelectContent>
             </Select>
           </div>
         </div>

@@ -7,6 +7,7 @@ import {
   Clock,
   Eye,
   Loader2,
+  MoreHorizontal,
   Play,
   Plus,
   RotateCcw,
@@ -20,10 +21,25 @@ import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { SessionStatusBadge } from "@/components/shared/status-badges";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TimeInput24h } from "@/components/ui/time-input-24h";
 import type { SessionStatus } from "@/lib/db/schema";
 import { formatDateDdMmYyyy, formatSessionTimeRange } from "@/lib/format-date";
@@ -390,15 +406,21 @@ function SessionsListPage() {
             />
           </div>
           <Select
-            aria-label="Filter status Session"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value as "" | SessionStatus)}
+            value={statusFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) =>
+              setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as SessionStatus))
+            }
           >
-            <option value="">Semua Status</option>
-            <option value="scheduled">Terjadwal</option>
-            <option value="ongoing">Berlangsung</option>
-            <option value="completed">Selesai</option>
-            <option value="cancelled">Dibatalkan</option>
+            <SelectTrigger aria-label="Filter status Session">
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+              <SelectItem value="scheduled">Terjadwal</SelectItem>
+              <SelectItem value="ongoing">Berlangsung</SelectItem>
+              <SelectItem value="completed">Selesai</SelectItem>
+              <SelectItem value="cancelled">Dibatalkan</SelectItem>
+            </SelectContent>
           </Select>
         </div>
         {hasFilters ? (
@@ -495,59 +517,86 @@ function SessionsListPage() {
                       <SessionAttendanceCell counts={item.counts} />
                     </td>
                     <td>
-                      <div className="flex items-center justify-end gap-1.5">
-                        <Link to="/sessions/$sessionId" params={{ sessionId: item.id }}>
-                          <Button variant="outline" size="sm">
-                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Detail</span>
-                          </Button>
-                        </Link>
-                        {item.status === "scheduled" && canStart ? (
-                          <Button
-                            size="sm"
-                            onClick={() => void handleTransition(item, "ongoing")}
-                            title="Mulai Session"
-                          >
-                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Mulai</span>
-                          </Button>
-                        ) : null}
-                        {item.status === "ongoing" && canComplete ? (
-                          <Button
-                            size="sm"
-                            onClick={() => void handleTransition(item, "completed")}
-                            title="Selesaikan Session"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Selesai</span>
-                          </Button>
-                        ) : null}
-                        {(item.status === "scheduled" || item.status === "ongoing") && canCancel ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handleTransition(item, "cancelled")}
-                            aria-label={`Batalkan ${item.sessionName}`}
-                            title="Batalkan Session"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Ban className="h-4 w-4 text-destructive" aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                        {(item.status === "scheduled" || item.status === "cancelled") &&
-                        canDelete ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => void handleDelete(item)}
-                            aria-label={`Hapus ${item.sessionName}`}
-                            title="Hapus Session"
-                            className="h-8 w-8 p-0"
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                      </div>
+                      {(() => {
+                        const showStart = item.status === "scheduled" && canStart;
+                        const showComplete = item.status === "ongoing" && canComplete;
+                        const showCancel =
+                          (item.status === "scheduled" || item.status === "ongoing") && canCancel;
+                        const showDelete =
+                          (item.status === "scheduled" || item.status === "cancelled") && canDelete;
+                        const hasManagementActions =
+                          showStart || showComplete || showCancel || showDelete;
+                        const hasDestructiveActions = showCancel || showDelete;
+
+                        return (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Link to="/sessions/$sessionId" params={{ sessionId: item.id }}>
+                              <Button variant="outline" size="sm">
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Detail</span>
+                              </Button>
+                            </Link>
+                            {hasManagementActions ? (
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Aksi untuk ${item.sessionName}`}
+                                    title="Menu aksi Session"
+                                    className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                                  >
+                                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-52">
+                                  <DropdownMenuLabel className="truncate font-medium text-foreground">
+                                    {item.sessionName}
+                                  </DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  {showStart ? (
+                                    <DropdownMenuItem
+                                      onSelect={() => handleTransition(item, "ongoing")}
+                                    >
+                                      <Play aria-hidden="true" />
+                                      <span>Mulai Session</span>
+                                    </DropdownMenuItem>
+                                  ) : null}
+                                  {showComplete ? (
+                                    <DropdownMenuItem
+                                      onSelect={() => handleTransition(item, "completed")}
+                                    >
+                                      <CheckCircle2 aria-hidden="true" />
+                                      <span>Selesaikan Session</span>
+                                    </DropdownMenuItem>
+                                  ) : null}
+                                  {(showStart || showComplete) && hasDestructiveActions ? (
+                                    <DropdownMenuSeparator />
+                                  ) : null}
+                                  {showCancel ? (
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      onSelect={() => handleTransition(item, "cancelled")}
+                                    >
+                                      <Ban aria-hidden="true" />
+                                      <span>Batalkan Session</span>
+                                    </DropdownMenuItem>
+                                  ) : null}
+                                  {showDelete ? (
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      onSelect={() => handleDelete(item)}
+                                    >
+                                      <Trash2 aria-hidden="true" />
+                                      <span>Hapus Session</span>
+                                    </DropdownMenuItem>
+                                  ) : null}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))

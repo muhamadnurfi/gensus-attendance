@@ -1,5 +1,14 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { AlertCircle, Edit3, KeyRound, Loader2, Plus, Power, Search } from "lucide-react";
+import {
+  AlertCircle,
+  Edit3,
+  KeyRound,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  Power,
+  Search,
+} from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
@@ -7,10 +16,25 @@ import { PageHeader } from "@/components/shared/page-header";
 import { ActiveStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
-import { Select } from "@/components/ui/select";
+import {
+  SELECT_ALL_VALUE,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { AccountStatus, UserRole } from "@/lib/db/schema";
 import {
   createCommitteeFn,
@@ -242,22 +266,34 @@ function CommitteesPage() {
             />
           </div>
           <Select
-            aria-label="Filter role"
-            value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value as "" | UserRole)}
+            value={roleFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) =>
+              setRoleFilter(value === SELECT_ALL_VALUE ? "" : (value as UserRole))
+            }
           >
-            <option value="">Semua Role</option>
-            <option value="admin">Admin</option>
-            <option value="panitia">Panitia</option>
+            <SelectTrigger aria-label="Filter role">
+              <SelectValue placeholder="Semua Role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Role</SelectItem>
+              <SelectItem value="admin">Admin</SelectItem>
+              <SelectItem value="panitia">Panitia</SelectItem>
+            </SelectContent>
           </Select>
           <Select
-            aria-label="Filter status akun"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value as "" | AccountStatus)}
+            value={statusFilter || SELECT_ALL_VALUE}
+            onValueChange={(value) =>
+              setStatusFilter(value === SELECT_ALL_VALUE ? "" : (value as AccountStatus))
+            }
           >
-            <option value="">Semua Status</option>
-            <option value="active">Aktif</option>
-            <option value="inactive">Nonaktif</option>
+            <SelectTrigger aria-label="Filter status akun">
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={SELECT_ALL_VALUE}>Semua Status</SelectItem>
+              <SelectItem value="active">Aktif</SelectItem>
+              <SelectItem value="inactive">Nonaktif</SelectItem>
+            </SelectContent>
           </Select>
         </div>
       </section>
@@ -317,47 +353,52 @@ function CommitteesPage() {
                       <ActiveStatusBadge status={item.accountStatus} />
                     </td>
                     <td>
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEdit(item)}
-                          aria-label={`Edit ${item.fullName}`}
-                          title="Edit akun"
-                          className="h-8 w-8 p-0"
-                        >
-                          <Edit3 className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setResetTarget(item);
-                            setNewPassword("");
-                            setResetError(null);
-                          }}
-                          aria-label={`Reset password ${item.fullName}`}
-                          title="Reset password"
-                          className="h-8 w-8 p-0"
-                        >
-                          <KeyRound className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => void handleToggleStatus(item)}
-                          aria-label={
-                            item.accountStatus === "active"
-                              ? `Nonaktifkan ${item.fullName}`
-                              : `Aktifkan ${item.fullName}`
-                          }
-                          title={
-                            item.accountStatus === "active" ? "Nonaktifkan akun" : "Aktifkan akun"
-                          }
-                          className="h-8 w-8 p-0"
-                        >
-                          <Power className="h-4 w-4" aria-hidden="true" />
-                        </Button>
+                      <div className="flex items-center justify-end">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Aksi untuk ${item.fullName}`}
+                              title="Menu aksi"
+                              className="h-9 w-9 rounded-full p-0 text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+                            >
+                              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-48">
+                            <DropdownMenuLabel className="truncate font-medium text-foreground">
+                              {item.fullName}
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => openEdit(item)}>
+                              <Edit3 aria-hidden="true" />
+                              <span>Edit Akun</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                setResetTarget(item);
+                                setNewPassword("");
+                                setResetError(null);
+                              }}
+                            >
+                              <KeyRound aria-hidden="true" />
+                              <span>Reset Password</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              variant={item.accountStatus === "active" ? "destructive" : "default"}
+                              onSelect={() => void handleToggleStatus(item)}
+                            >
+                              <Power aria-hidden="true" />
+                              <span>
+                                {item.accountStatus === "active"
+                                  ? "Nonaktifkan Akun"
+                                  : "Aktifkan Akun"}
+                              </span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </td>
                   </tr>
@@ -428,13 +469,14 @@ function CommitteesPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="c-role">Role</Label>
-              <Select
-                id="c-role"
-                value={role}
-                onChange={(event) => setRole(event.target.value as UserRole)}
-              >
-                <option value="panitia">Panitia</option>
-                <option value="admin">Admin</option>
+              <Select value={role} onValueChange={(value) => setRole(value as UserRole)}>
+                <SelectTrigger id="c-role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="panitia">Panitia</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
               </Select>
             </div>
           </div>
