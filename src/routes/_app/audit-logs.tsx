@@ -589,7 +589,7 @@ function AuditLogPage() {
       >
         {selectedLog ? (
           <div className="space-y-5">
-            <dl className="eco-inner-tile grid gap-3 bg-secondary p-4 text-sm sm:grid-cols-2">
+            <dl className="eco-inner-tile grid grid-cols-1 gap-3 bg-secondary p-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted-foreground">Waktu Tercatat</dt>
                 <dd className="mt-0.5 font-medium text-foreground tabular-nums">
@@ -671,8 +671,8 @@ function AuditLogPage() {
             ) : null}
 
             {selectedLog.beforeValue || selectedLog.afterValue ? (
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                <div className="min-w-0 space-y-1.5">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Nilai Sebelum (beforeValue)
                   </h3>

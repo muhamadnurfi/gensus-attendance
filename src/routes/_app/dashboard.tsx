@@ -193,7 +193,7 @@ function AdminDashboardView({ actorName, data }: { actorName: string; data: Admi
       {/* Primary Totals (DESIGN.md 7.1 — actionable links to underlying records) */}
       <section
         aria-label="Statistik utama"
-        className="eco-reveal eco-reveal-delay-1 grid gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+        className="eco-reveal eco-reveal-delay-1 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
       >
         <MetricCard
           label="Total Participant"
@@ -228,7 +228,7 @@ function AdminDashboardView({ actorName, data }: { actorName: string; data: Admi
       {/* Session Highlights */}
       <section
         aria-label="Status Session"
-        className="eco-reveal eco-reveal-delay-2 grid gap-3.5 sm:gap-4 md:grid-cols-2 lg:grid-cols-3"
+        className="eco-reveal eco-reveal-delay-2 grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2 lg:grid-cols-3"
       >
         <SessionHighlightCard
           title="Sedang Berlangsung"
@@ -249,7 +249,7 @@ function AdminDashboardView({ actorName, data }: { actorName: string; data: Admi
       </section>
 
       {/* Monthly Chart + Recent Activity */}
-      <div className="eco-reveal eco-reveal-delay-3 grid gap-5 sm:gap-6 lg:grid-cols-5">
+      <div className="eco-reveal eco-reveal-delay-3 grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-5">
         <section className="eco-surface min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6 lg:col-span-3">
           <EcoCardHeader
             title="Kehadiran Bulanan"
@@ -266,7 +266,7 @@ function AdminDashboardView({ actorName, data }: { actorName: string; data: Admi
             ]}
           />
 
-          <div className="-mx-1 mt-5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:mt-6 sm:px-0">
+          <div className="mt-5 max-w-full overflow-x-auto pb-1 sm:mt-6">
             <div className="grid min-w-[336px] grid-cols-6 items-end gap-2 pt-4 sm:min-w-0 sm:gap-3">
               {data.monthlyChart.map((point) => {
                 const heightPercent = point.attendanceRate ?? 0;
@@ -453,7 +453,7 @@ function PanitiaDashboardView({
         <h2 className="eco-display mb-3 text-base font-medium text-foreground sm:text-lg">
           Quick Actions
         </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {session ? (
             <Link
               to="/sessions/$sessionId"

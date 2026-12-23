@@ -277,7 +277,7 @@ function DailyReportPage() {
 
       {/* Filters */}
       <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5 print:hidden">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="daily-date" className="text-xs text-muted-foreground">
               Tanggal

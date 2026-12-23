@@ -109,9 +109,9 @@ function LoginPage() {
   }
 
   return (
-    <main className="eco-shell-canvas relative grid min-h-dvh w-full overflow-x-clip bg-background lg:grid-cols-12">
+    <main className="eco-shell-canvas relative grid min-h-dvh w-full max-w-full grid-cols-1 overflow-x-clip bg-background lg:grid-cols-12">
       {/* Left Section — Focused Authentication Panel */}
-      <section className="relative flex flex-col justify-between px-4 py-8 sm:px-8 md:px-12 lg:col-span-5 lg:bg-card lg:px-10 lg:py-10 xl:px-14">
+      <section className="relative flex min-w-0 max-w-full flex-col justify-between px-4 py-8 sm:px-8 md:px-12 lg:col-span-5 lg:bg-card lg:px-10 lg:py-10 xl:px-14">
         {/* Brand Identity Header */}
         <header className="relative z-10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

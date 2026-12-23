@@ -520,7 +520,7 @@ function SessionDetailPage() {
       <div
         role="tablist"
         aria-label="Mode tampilan Detail Session"
-        className="inline-flex flex-wrap rounded-[31px] border border-border bg-card p-1 shadow-2xs"
+        className="flex w-full max-w-full flex-wrap gap-1 rounded-2xl border border-border bg-card p-1 shadow-2xs sm:inline-flex sm:w-auto sm:rounded-[31px]"
       >
         <button
           type="button"
@@ -528,13 +528,13 @@ function SessionDetailPage() {
           aria-selected={activeTab === "attendance"}
           onClick={() => setActiveTab("attendance")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-[31px] px-4 py-2 text-sm font-medium transition-colors",
+            "inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:flex-initial sm:rounded-[31px]",
             activeTab === "attendance"
               ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          <Users className="h-4 w-4" aria-hidden="true" />
+          <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Manual Attendance</span>
         </button>
         <button
@@ -543,13 +543,13 @@ function SessionDetailPage() {
           aria-selected={activeTab === "rollcall"}
           onClick={() => setActiveTab("rollcall")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-[31px] px-4 py-2 text-sm font-medium transition-colors",
+            "inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors sm:flex-initial sm:rounded-[31px]",
             activeTab === "rollcall"
               ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
-          <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+          <ClipboardCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Closing Roll Call</span>
           <Badge tone={rollCallIsComplete ? "positive" : "warning"} className="tabular-nums">
             {counts.stayedTrue + counts.stayedFalse}/{counts.present}
@@ -560,7 +560,7 @@ function SessionDetailPage() {
       {activeTab === "attendance" ? (
         <>
           <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div className="relative md:col-span-2">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -653,7 +653,7 @@ function SessionDetailPage() {
                                       event.target.value as AttendanceStatus,
                                     )
                                   }
-                                  className="h-9 max-w-36 text-xs"
+                                  className="h-10 max-w-36 text-base sm:h-9 sm:text-xs"
                                 >
                                   <option value="present">Present</option>
                                   <option value="sick">Sick</option>

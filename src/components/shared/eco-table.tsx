@@ -33,12 +33,12 @@ export function EcoCardHeader({
         className,
       )}
     >
-      <div className="min-w-0">
-        <h2 className="eco-display text-xl leading-snug tracking-tight text-foreground sm:text-2xl">
+      <div className="min-w-0 max-w-full">
+        <h2 className="eco-display break-words text-xl leading-snug tracking-tight text-foreground sm:text-2xl">
           {title}
         </h2>
         {description ? (
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+          <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {description}
           </p>
         ) : null}
@@ -114,7 +114,7 @@ export function EcoTableCard({ children, className }: EcoTableCardProps) {
   return (
     <section
       className={cn(
-        "eco-surface min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6",
+        "eco-surface min-w-0 max-w-full overflow-x-clip rounded-xl border border-border bg-card p-4 sm:p-6",
         className,
       )}
     >

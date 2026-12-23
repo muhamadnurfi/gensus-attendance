@@ -68,13 +68,18 @@ function AuthenticatedAppLayout() {
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setMobileOpen(false);
       }
     }
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [mobileOpen]);
 
   const canManageCommittee = hasPermission(actor.role, "committee:read");
@@ -154,7 +159,7 @@ function AuthenticatedAppLayout() {
   return (
     <div
       data-hydrated={hydrated ? "true" : "false"}
-      className="eco-shell-canvas relative flex min-h-dvh bg-background text-foreground"
+      className="eco-shell-canvas relative flex min-h-dvh w-full max-w-full overflow-x-clip bg-background text-foreground"
     >
       <a
         href="#main-content"
@@ -349,10 +354,10 @@ function AuthenticatedAppLayout() {
       ) : null}
 
       {/* Main Content Shell */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 w-full max-w-full flex-1 flex-col">
         <header
           data-surface="dark"
-          className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:hidden print:hidden"
+          className="sticky top-0 z-20 flex h-16 w-full max-w-full items-center justify-between gap-3 border-b border-border bg-card px-4 lg:hidden print:hidden"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <button
@@ -376,7 +381,7 @@ function AuthenticatedAppLayout() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:py-8"
+          className="mx-auto w-full min-w-0 max-w-6xl flex-1 overflow-x-clip px-4 py-6 focus:outline-none sm:px-6 lg:py-8"
         >
           <Outlet />
         </main>

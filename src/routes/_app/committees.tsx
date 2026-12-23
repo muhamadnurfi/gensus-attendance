@@ -227,7 +227,7 @@ function CommitteesPage() {
       ) : null}
 
       <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="relative">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -414,7 +414,7 @@ function CommitteesPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="c-username">Username (Opsional)</Label>
               <Input

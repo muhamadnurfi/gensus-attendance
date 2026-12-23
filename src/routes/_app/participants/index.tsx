@@ -403,7 +403,7 @@ function ParticipantsPage() {
 
       {/* Search & Filters */}
       <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -686,7 +686,7 @@ function ParticipantsPage() {
         ) : null}
 
         <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="p-id">ID Participant {editing ? "" : "(Opsional)"}</Label>
               <Input
@@ -725,7 +725,7 @@ function ParticipantsPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="p-group">Kelompok (Opsional)</Label>
               <Input

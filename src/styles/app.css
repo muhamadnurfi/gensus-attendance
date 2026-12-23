@@ -145,8 +145,13 @@
 
 @layer base {
   html {
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
     scroll-padding-block-start: 4.5rem;
     font-optical-sizing: auto;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   * {
@@ -155,7 +160,17 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    max-width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
     color-scheme: light;
+  }
+
+  /* Isolate horizontal table/chart scroll areas so vertical mobile swipes never wobble the page */
+  .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Clean mobile & cross-browser native date input alignment */
@@ -205,13 +220,13 @@
   color-scheme: dark;
 }
 
-/* Subtle Eco-Tech Sage Ambient Shell Canvas */
+/* Subtle Eco-Tech Sage Ambient Shell Canvas (no background-attachment: fixed to avoid mobile scroll/zoom jitter) */
 .eco-shell-canvas {
   background-color: #ced1c3;
   background-image:
     radial-gradient(ellipse 70% 42% at 96% 0%, rgb(182 204 157 / 0.38), transparent 62%),
     radial-gradient(ellipse 55% 38% at 8% 100%, rgb(140 150 128 / 0.2), transparent 64%);
-  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 /* Warm Off-White Elevated Modular Cards & Gentle Interactive Lift */

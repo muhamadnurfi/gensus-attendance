@@ -6,7 +6,7 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "GENSUS Attendance System" },
       {
         name: "description",
@@ -40,7 +40,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="min-h-screen bg-background font-sans text-foreground">
+      <body className="min-h-dvh w-full max-w-full overflow-x-clip bg-background font-sans text-foreground">
         {children}
         <Scripts />
       </body>
