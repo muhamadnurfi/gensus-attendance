@@ -71,7 +71,7 @@ export function Modal({ open, onClose, title, description, children, className }
         aria-label="Tutup dialog"
         tabIndex={-1}
         onClick={onClose}
-        className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
       />
       <div
         ref={dialogRef}
@@ -81,14 +81,17 @@ export function Modal({ open, onClose, title, description, children, className }
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         className={cn(
-          "t-modal relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-6 shadow-xl focus:outline-none",
+          "t-modal eco-surface relative z-10 max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-5 shadow-2xl focus:outline-none sm:p-6",
           stateClass,
           className,
         )}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-foreground">
+            <h2
+              id={titleId}
+              className="eco-display text-lg font-medium tracking-tight text-foreground sm:text-xl"
+            >
               {title}
             </h2>
             {description ? (

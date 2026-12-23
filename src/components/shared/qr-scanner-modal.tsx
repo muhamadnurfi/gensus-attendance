@@ -209,25 +209,25 @@ export function QrScannerModal({
     >
       <div className="space-y-4">
         {/* Live Camera Viewfinder */}
-        <div className="relative overflow-hidden rounded-xl border border-border bg-foreground/95">
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-[#191C21]">
           <video ref={videoRef} muted playsInline className="aspect-video w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
 
           {cameraState === "active" ? (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-44 w-44 rounded-xl border-2 border-primary-foreground/85 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
+              <div className="h-44 w-44 rounded-2xl border-2 border-brand shadow-[0_0_0_9999px_rgba(0,0,0,0.4)]" />
             </div>
           ) : null}
 
           {cameraState === "starting" ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-foreground/80 p-4 text-sm text-card">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#191C21]/85 p-4 text-sm text-[#F4F6F0]">
               <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
               <span>Meminta izin kamera…</span>
             </div>
           ) : null}
 
           {cameraState === "error" ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-muted p-6 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-secondary p-6 text-center">
               <CameraOff className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
               <p className="max-w-sm text-sm text-muted-foreground">{cameraError}</p>
               <Button variant="outline" size="sm" onClick={() => void startCamera()}>
@@ -244,8 +244,8 @@ export function QrScannerModal({
             role={feedback.tone === "error" ? "alert" : "status"}
             className={
               feedback.tone === "success"
-                ? "flex items-start gap-3 rounded-lg border border-primary/30 bg-status-positive-bg px-4 py-3 text-sm text-status-positive-fg"
-                : "flex items-start gap-3 rounded-lg border border-destructive/30 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-fg"
+                ? "flex items-start gap-3 rounded-2xl border border-status-positive-fg/25 bg-status-positive-bg px-4 py-3 text-sm text-status-positive-fg"
+                : "flex items-start gap-3 rounded-2xl border border-status-danger-fg/25 bg-status-danger-bg px-4 py-3 text-sm text-status-danger-fg"
             }
           >
             {feedback.tone === "success" ? (
@@ -261,11 +261,7 @@ export function QrScannerModal({
         ) : null}
 
         {/* Manual / Hardware Scanner Token Input Fallback */}
-        <form
-          onSubmit={handleManualSubmit}
-          noValidate
-          className="rounded-lg border border-border bg-muted/30 p-3.5"
-        >
+        <form onSubmit={handleManualSubmit} noValidate className="eco-inner-tile bg-secondary p-4">
           <Label htmlFor="qr-manual-token" className="text-xs text-muted-foreground">
             Input Token QR (fallback atau scanner eksternal)
           </Label>

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FileSpreadsheet, FileText, Loader2, Printer, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -236,7 +237,7 @@ function MonthlyRecapPage() {
       />
 
       {/* Filters (PRD 15.3) */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs print:hidden">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5 print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="space-y-1">
             <Label htmlFor="recap-month" className="text-xs text-muted-foreground">
@@ -369,50 +370,62 @@ function MonthlyRecapPage() {
       </section>
 
       {/* Period Summary KPIs */}
-      <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-muted-foreground">Session Terlaksana</p>
-          <p className="mt-1 text-xl font-semibold tabular-nums">
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-muted-foreground">Session Terlaksana</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold tabular-nums">
             {recap.summary.completedSessionsCount}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-positive-fg">Present</p>
-          <p className="mt-1 text-xl font-semibold text-status-positive-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-positive-fg">Present</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-positive-fg tabular-nums">
             {recap.summary.totalPresent}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-warning-fg">Sick</p>
-          <p className="mt-1 text-xl font-semibold text-status-warning-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-warning-fg">Sick</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-warning-fg tabular-nums">
             {recap.summary.totalSick}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-info-fg">Excused</p>
-          <p className="mt-1 text-xl font-semibold text-status-info-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-info-fg">Excused</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-info-fg tabular-nums">
             {recap.summary.totalExcused}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-danger-fg">Absent</p>
-          <p className="mt-1 text-xl font-semibold text-status-danger-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-danger-fg">Absent</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-danger-fg tabular-nums">
             {recap.summary.totalAbsent}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-muted-foreground">Attendance Rate</p>
-          <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+        <div className="eco-surface rounded-xl border border-brand-mid bg-brand-soft p-4">
+          <p className="eco-mono-label text-xs text-accent-foreground">Attendance Rate</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-accent-foreground tabular-nums">
             {formatAttendanceRate(recap.summary.overallAttendanceRate)}
           </p>
         </div>
       </section>
 
-      {/* Recap Matrix Table (PRD 15.2) */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
+      {/* Compact Recap Matrix Table (PRD 15.2 — kept compact for multi-session horizontal readability) */}
+      <EcoTableCard>
+        <EcoCardHeader
+          title={`Rekapitulasi ${recap.periodLabel}`}
+          description="Matriks compact per sesi terlaksana untuk memudahkan pembandingan lintas tanggal."
+          stats={[
+            { value: recap.rows.length, label: "Participant" },
+            {
+              value: formatAttendanceRate(recap.summary.overallAttendanceRate),
+              label: "Overall rate",
+            },
+          ]}
+        />
+
+        <div className="mt-5 overflow-x-auto rounded-2xl border border-border/70">
           <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-secondary/70 text-xs font-medium text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Participant</th>
@@ -436,7 +449,7 @@ function MonthlyRecapPage() {
                 <th className="px-4 py-3 text-right">Rate</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y divide-border/60">
               {isLoading && recap.rows.length === 0 ? (
                 <tr>
                   <td
@@ -459,35 +472,38 @@ function MonthlyRecapPage() {
                 </tr>
               ) : (
                 recap.rows.map((row) => (
-                  <tr key={row.participantUuid} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
+                  <tr
+                    key={row.participantUuid}
+                    className="odd:bg-secondary/50 even:bg-card hover:bg-accent/60"
+                  >
+                    <td className="eco-mono-label px-4 py-2.5 font-mono text-xs font-medium text-foreground">
                       {row.participantId}
                     </td>
-                    <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
-                    <td className="px-3 py-3 text-xs text-muted-foreground">
+                    <td className="px-4 py-2.5 font-medium text-foreground">{row.fullName}</td>
+                    <td className="px-3 py-2.5 text-xs text-muted-foreground">
                       {[row.group, row.village].filter(Boolean).join(" · ")}
                     </td>
                     {row.cells.map((cell) => (
-                      <td key={cell.sessionId} className="px-2.5 py-3 text-center">
+                      <td key={cell.sessionId} className="px-2.5 py-2.5 text-center">
                         <CellStatusPill status={cell.attendanceStatus} />
                       </td>
                     ))}
-                    <td className="px-2.5 py-3 text-right font-medium text-status-positive-fg tabular-nums">
+                    <td className="px-2.5 py-2.5 text-right font-semibold text-status-positive-fg tabular-nums">
                       {row.totalPresent}
                     </td>
-                    <td className="px-2.5 py-3 text-right text-status-warning-fg tabular-nums">
+                    <td className="px-2.5 py-2.5 text-right text-status-warning-fg tabular-nums">
                       {row.totalSick}
                     </td>
-                    <td className="px-2.5 py-3 text-right text-status-info-fg tabular-nums">
+                    <td className="px-2.5 py-2.5 text-right text-status-info-fg tabular-nums">
                       {row.totalExcused}
                     </td>
-                    <td className="px-2.5 py-3 text-right text-status-danger-fg tabular-nums">
+                    <td className="px-2.5 py-2.5 text-right text-status-danger-fg tabular-nums">
                       {row.totalAbsent}
                     </td>
-                    <td className="px-2.5 py-3 text-right text-muted-foreground tabular-nums">
+                    <td className="px-2.5 py-2.5 text-right text-muted-foreground tabular-nums">
                       {row.totalSessions}
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-foreground tabular-nums">
+                    <td className="px-4 py-2.5 text-right font-semibold text-foreground tabular-nums">
                       {formatAttendanceRate(row.attendanceRate)}
                     </td>
                   </tr>
@@ -497,12 +513,12 @@ function MonthlyRecapPage() {
           </table>
         </div>
 
-        <div className="border-t border-border bg-muted/20 px-4 py-2.5 text-xs text-muted-foreground">
+        <div className="mt-4 rounded-2xl bg-secondary px-4 py-2.5 text-xs text-muted-foreground">
           Keterangan: <strong>P</strong> = Present · <strong>S</strong> = Sick · <strong>E</strong>{" "}
           = Excused · <strong>A</strong> = Absent · Rumus Rate = Present / Total Session Terlaksana
           × 100% (N/A jika 0).
         </div>
-      </section>
+      </EcoTableCard>
     </div>
   );
 }

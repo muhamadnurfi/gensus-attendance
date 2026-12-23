@@ -76,10 +76,16 @@ export async function exportMonthlyRecapPdf(recap: MonthlyRecapResult): Promise<
     format: "a4",
   });
 
+  const pageWidth = doc.internal.pageSize.getWidth();
+  // Brand top accent bar (Eco-Tech Deep Forest #2F4B26)
+  doc.setFillColor(47, 75, 38);
+  doc.rect(0, 0, pageWidth, 8, "F");
+
+  doc.setTextColor(17, 24, 39);
   doc.setFontSize(14);
   doc.text(`GENSUS Attendance System — Rekap Bulanan (${recap.periodLabel})`, 40, 40);
   doc.setFontSize(9);
-  doc.setTextColor(90);
+  doc.setTextColor(75, 85, 99);
   doc.text(
     `Total Session Terlaksana: ${recap.summary.completedSessionsCount} | Participant: ${recap.summary.participantsCount} | Attendance Rate Keseluruhan: ${formatAttendanceRate(recap.summary.overallAttendanceRate)}`,
     40,
@@ -126,8 +132,9 @@ export async function exportMonthlyRecapPdf(recap: MonthlyRecapResult): Promise<
     startY: 70,
     head,
     body,
-    styles: { fontSize: 8, cellPadding: 4 },
-    headStyles: { fillColor: [31, 122, 128], textColor: 255 },
+    styles: { fontSize: 8, cellPadding: 4, textColor: [17, 24, 39] },
+    headStyles: { fillColor: [47, 75, 38], textColor: 255, fontStyle: "bold" },
+    alternateRowStyles: { fillColor: [245, 247, 241] },
     margin: { left: 40, right: 40 },
   });
 

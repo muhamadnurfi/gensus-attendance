@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AlertCircle, Edit3, KeyRound, Loader2, Plus, Power, Search } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { ActiveStatusBadge } from "@/components/shared/status-badges";
@@ -58,6 +59,10 @@ function CommitteesPage() {
       return true;
     });
   }, [items, search, roleFilter, statusFilter]);
+  const activeCount = useMemo(
+    () => filteredItems.filter((item) => item.accountStatus === "active").length,
+    [filteredItems],
+  );
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; message: string } | null>(
     null,
   );
@@ -221,7 +226,7 @@ function CommitteesPage() {
         />
       ) : null}
 
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-3">
           <div className="relative">
             <Search
@@ -257,35 +262,50 @@ function CommitteesPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Daftar Committee"
+          description="Petugas Admin dan Panitia yang memiliki akses pengelolaan absensi."
+          stats={[
+            { value: filteredItems.length, label: "Total akun" },
+            { value: activeCount, label: "Akun aktif" },
+          ]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[680px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Nama Lengkap</th>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Username</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th>Committee</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={5} className="py-10 text-center text-muted-foreground">
                     Tidak ada akun Committee yang cocok dengan filter.
                   </td>
                 </tr>
               ) : (
                 filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium text-foreground">{item.fullName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{item.email}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                      {item.username ?? "—"}
+                  <tr key={item.id}>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip name={item.fullName} />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">{item.fullName}</p>
+                          <p className="eco-mono-label truncate text-xs text-muted-foreground">
+                            {item.username ? `@${item.username}` : "Tanpa username"}
+                          </p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="text-muted-foreground">{item.email}</td>
+                    <td>
                       <Badge
                         tone={item.role === "admin" ? "info" : "neutral"}
                         className="capitalize"
@@ -293,17 +313,18 @@ function CommitteesPage() {
                         {item.role}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <ActiveStatusBadge status={item.accountStatus} />
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td>
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(item)}
                           aria-label={`Edit ${item.fullName}`}
                           title="Edit akun"
+                          className="h-8 w-8 p-0"
                         >
                           <Edit3 className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -317,6 +338,7 @@ function CommitteesPage() {
                           }}
                           aria-label={`Reset password ${item.fullName}`}
                           title="Reset password"
+                          className="h-8 w-8 p-0"
                         >
                           <KeyRound className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -332,6 +354,7 @@ function CommitteesPage() {
                           title={
                             item.accountStatus === "active" ? "Nonaktifkan akun" : "Aktifkan akun"
                           }
+                          className="h-8 w-8 p-0"
                         >
                           <Power className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -343,7 +366,7 @@ function CommitteesPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </EcoTableCard>
 
       {/* Create / Edit Committee Modal */}
       <Modal

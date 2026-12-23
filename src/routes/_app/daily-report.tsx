@@ -14,6 +14,7 @@ import {
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { AttendanceStatusBadge, SessionStatusBadge } from "@/components/shared/status-badges";
 import { Badge } from "@/components/ui/badge";
@@ -275,7 +276,7 @@ function DailyReportPage() {
       />
 
       {/* Filters */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs print:hidden">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5 print:hidden">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="daily-date" className="text-xs text-muted-foreground">
@@ -401,8 +402,8 @@ function DailyReportPage() {
                   onClick={() => void loadDateOrSession(d, "")}
                   className={
                     isSelected
-                      ? "rounded-md bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground tabular-nums"
-                      : "rounded-md border border-border bg-muted/40 px-2 py-0.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-accent"
+                      ? "eco-mono-label rounded-full bg-cta px-2.5 py-0.5 text-xs font-semibold text-cta-foreground tabular-nums"
+                      : "eco-mono-label rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums transition-colors hover:bg-accent"
                   }
                 >
                   {formatDateDdMmYyyy(d)}
@@ -437,15 +438,15 @@ function DailyReportPage() {
 
       {/* Selected Session Info Bar */}
       {report.selectedSession ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3.5 shadow-2xs">
+        <section className="eco-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4">
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">
+              <h2 className="eco-display text-lg text-foreground">
                 {report.selectedSession.sessionName}
               </h2>
               <SessionStatusBadge status={report.selectedSession.status} />
             </div>
-            <p className="text-xs text-muted-foreground tabular-nums">
+            <p className="eco-mono-label text-xs text-muted-foreground tabular-nums">
               {report.dateLabel} ({formatDateDdMmYyyy(report.date)}) ·{" "}
               {formatSessionTimeRange(
                 report.selectedSession.startTime,
@@ -456,7 +457,7 @@ function DailyReportPage() {
           <Link
             to="/sessions/$sessionId"
             params={{ sessionId: report.selectedSession.id }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline print:hidden"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-primary transition-colors hover:bg-brand-soft hover:underline print:hidden"
           >
             <span>Buka Detail Sesi</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -466,68 +467,82 @@ function DailyReportPage() {
 
       {/* Summary KPI Cards */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-muted-foreground">Total Peserta</p>
-          <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-muted-foreground">Total Peserta</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
             {report.summary.totalParticipants}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-positive-fg">Hadir (Present)</p>
-          <p className="mt-1 text-xl font-semibold text-status-positive-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-positive-fg">Hadir (Present)</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-positive-fg tabular-nums">
             {report.summary.present}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-info-fg">Izin (Excused)</p>
-          <p className="mt-1 text-xl font-semibold text-status-info-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-info-fg">Izin (Excused)</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-info-fg tabular-nums">
             {report.summary.excused}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-warning-fg">Sakit (Sick)</p>
-          <p className="mt-1 text-xl font-semibold text-status-warning-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-warning-fg">Sakit (Sick)</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-warning-fg tabular-nums">
             {report.summary.sick}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-status-danger-fg">Absent</p>
-          <p className="mt-1 text-xl font-semibold text-status-danger-fg tabular-nums">
+        <div className="eco-surface rounded-xl border border-border bg-card p-4">
+          <p className="eco-mono-label text-xs text-status-danger-fg">Absent</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-status-danger-fg tabular-nums">
             {report.summary.absent}
           </p>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 shadow-2xs">
-          <p className="text-xs text-muted-foreground">Persentase Kehadiran</p>
-          <p className="mt-1 text-xl font-semibold text-foreground tabular-nums">
+        <div className="eco-surface rounded-xl border border-brand-mid bg-brand-soft p-4">
+          <p className="eco-mono-label text-xs text-accent-foreground">Persentase Kehadiran</p>
+          <p className="eco-metric-value mt-1.5 text-2xl font-semibold text-accent-foreground tabular-nums">
             {formatAttendanceRate(report.summary.attendanceRate)}
           </p>
         </div>
       </section>
 
-      {/* Participant Detail Table */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      {/* Participant Detail Pill-Row Table */}
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Detail Kehadiran Harian"
+          description="Seluruh peserta pada sesi terpilih beserta status kehadiran dan konfirmasi akhir."
+          stats={[
+            {
+              value: `${report.summary.present}/${report.summary.totalParticipants}`,
+              label: "Peserta hadir",
+            },
+            {
+              value: formatAttendanceRate(report.summary.attendanceRate),
+              label: "Persentase hadir",
+            },
+          ]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[680px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Nama Peserta</th>
-                <th className="px-4 py-3">Kelompok</th>
-                <th className="px-4 py-3">Desa</th>
-                <th className="px-4 py-3">Status Kehadiran</th>
-                <th className="px-4 py-3">Stayed Until the End</th>
+                <th>Participant</th>
+                <th>Kelompok</th>
+                <th>Desa</th>
+                <th>Status Kehadiran</th>
+                <th>Stayed Until the End</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {isLoading ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={5} className="py-10 text-center text-muted-foreground">
                     Memuat Daily Report…
                   </td>
                 </tr>
               ) : !report.selectedSession ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center">
+                  <td colSpan={5} className="py-12 text-center">
                     <p className="font-medium text-foreground">
                       Tidak ada sesi tercatat pada {report.dateLabel}
                     </p>
@@ -538,7 +553,7 @@ function DailyReportPage() {
                 </tr>
               ) : report.rows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-12 text-center">
+                  <td colSpan={5} className="py-12 text-center">
                     <p className="font-medium text-foreground">
                       Tidak ada Participant yang cocok dengan filter aktif
                     </p>
@@ -549,19 +564,24 @@ function DailyReportPage() {
                 </tr>
               ) : (
                 report.rows.map((row) => (
-                  <tr key={row.participantUuid} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
-                      {row.participantId}
+                  <tr key={row.participantUuid}>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip name={row.fullName} />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">{row.fullName}</p>
+                          <p className="eco-mono-label truncate text-xs text-muted-foreground">
+                            {row.participantId}
+                          </p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {formatGroupDisplay(row.group)}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{row.village}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-foreground/90">{formatGroupDisplay(row.group)}</td>
+                    <td className="text-muted-foreground">{row.village}</td>
+                    <td>
                       <AttendanceStatusBadge status={row.attendanceStatus} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <DailyStayedBadge
                         attendanceStatus={row.attendanceStatus}
                         stayedUntilEnd={row.stayedUntilEnd}
@@ -573,7 +593,7 @@ function DailyReportPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </EcoTableCard>
     </div>
   );
 }

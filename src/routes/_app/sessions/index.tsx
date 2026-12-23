@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AlertCircle,
   Ban,
+  CalendarDays,
   CheckCircle2,
+  Clock,
   Eye,
   Loader2,
   Play,
@@ -13,6 +15,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { SessionStatusBadge } from "@/components/shared/status-badges";
@@ -47,6 +50,92 @@ function todayIsoDate(): string {
     day: "2-digit",
     timeZone: "Asia/Jakarta",
   }).format(new Date());
+}
+
+function SessionAttendanceCell({ counts }: { counts: SessionListItem["counts"] }) {
+  const rateLabel = formatAttendanceRate(counts.attendanceRate);
+  const progressPct =
+    counts.attendanceRate !== null ? Math.min(100, Math.max(0, counts.attendanceRate)) : 0;
+
+  const breakdown = [
+    {
+      code: "P",
+      label: "Present (Hadir)",
+      value: counts.present,
+      activeClass: "border-status-positive-fg/20 bg-status-positive-bg text-status-positive-fg",
+    },
+    {
+      code: "E",
+      label: "Excused (Izin)",
+      value: counts.excused,
+      activeClass: "border-status-info-fg/20 bg-status-info-bg text-status-info-fg",
+    },
+    {
+      code: "S",
+      label: "Sick (Sakit)",
+      value: counts.sick,
+      activeClass: "border-status-warning-fg/20 bg-status-warning-bg text-status-warning-fg",
+    },
+    {
+      code: "A",
+      label: "Absent (Tidak Hadir)",
+      value: counts.absent,
+      activeClass: "border-status-danger-fg/20 bg-status-danger-bg text-status-danger-fg",
+    },
+  ] as const;
+
+  return (
+    <div className="min-w-[196px] max-w-[224px] space-y-1.5 tabular-nums">
+      <div className="flex items-center justify-between gap-2">
+        <span
+          title={`Present (Hadir): ${counts.present} dari ${counts.totalParticipants} peserta`}
+          className="inline-flex items-baseline gap-0.5 text-sm font-semibold text-foreground"
+        >
+          <span>{counts.present}</span>
+          <span className="text-xs font-normal text-muted-foreground">
+            /{counts.totalParticipants}
+          </span>
+          <span className="ms-1 text-[11px] font-medium text-muted-foreground">hadir</span>
+        </span>
+        <span
+          title={`Attendance Rate: ${rateLabel}`}
+          className="eco-mono-label inline-flex shrink-0 items-center rounded-full border border-brand-mid bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-primary"
+        >
+          {rateLabel}
+        </span>
+      </div>
+
+      <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-border/45">
+        <div
+          className="h-full rounded-full bg-brand-strong transition-[width] duration-200"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      <div className="grid grid-cols-4 gap-1">
+        {breakdown.map((stat) => {
+          const isNonZero = stat.value > 0;
+          return (
+            <span
+              key={stat.code}
+              title={`${stat.label}: ${stat.value} peserta`}
+              className={
+                isNonZero
+                  ? `eco-mono-label inline-flex items-center justify-center gap-0.5 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-none ${stat.activeClass}`
+                  : "eco-mono-label inline-flex items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-border/70 bg-card/80 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground"
+              }
+            >
+              <span aria-hidden="true" className="opacity-80">
+                {stat.code}
+              </span>
+              <span className="sr-only">{stat.label}: </span>
+              <span>{stat.value}</span>
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function SessionsListPage() {
@@ -247,6 +336,14 @@ function SessionsListPage() {
   }
 
   const hasFilters = Boolean(search || statusFilter);
+  const ongoingCount = useMemo(
+    () => visibleItems.filter((item) => item.status === "ongoing").length,
+    [visibleItems],
+  );
+  const completedCount = useMemo(
+    () => visibleItems.filter((item) => item.status === "completed").length,
+    [visibleItems],
+  );
 
   return (
     <div className="space-y-6">
@@ -277,7 +374,7 @@ function SessionsListPage() {
         />
       ) : null}
 
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-3">
           <div className="relative md:col-span-2">
             <Search
@@ -322,22 +419,33 @@ function SessionsListPage() {
         ) : null}
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Daftar Session"
+          description="Jadwal kegiatan pengajian beserta status lifecycle dan ringkasan kehadiran."
+          stats={[
+            { value: visibleItems.length, label: "Total session" },
+            ...(ongoingCount > 0 ? [{ value: ongoingCount, label: "Berlangsung" }] : []),
+            { value: completedCount, label: "Session selesai" },
+          ]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[820px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Session</th>
-                <th className="px-4 py-3">Tanggal & Waktu</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Kehadiran</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th>Session</th>
+                <th>Tanggal</th>
+                <th>Waktu</th>
+                <th>Status</th>
+                <th>Kehadiran</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
+                  <td colSpan={6} className="py-10 text-center">
                     <p className="font-medium text-foreground">Belum ada Session</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Buat Session pengajian baru untuk mendaftarkan semua Participant aktif secara
@@ -347,38 +455,46 @@ function SessionsListPage() {
                 </tr>
               ) : (
                 visibleItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3">
-                      <Link
-                        to="/sessions/$sessionId"
-                        params={{ sessionId: item.id }}
-                        className="font-medium text-foreground hover:text-primary hover:underline"
-                      >
-                        {item.sessionName}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        Dibuat oleh {item.createdByName}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                      <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
-                      <div className="text-xs">
-                        {formatSessionTimeRange(item.startTime, item.endTime)}
+                  <tr key={item.id}>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip
+                          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+                        />
+                        <div className="min-w-0">
+                          <Link
+                            to="/sessions/$sessionId"
+                            params={{ sessionId: item.id }}
+                            className="block truncate font-semibold text-foreground hover:text-primary hover:underline"
+                          >
+                            {item.sessionName}
+                          </Link>
+                          <p className="truncate text-xs text-muted-foreground">
+                            Dibuat oleh {item.createdByName}
+                          </p>
+                        </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="whitespace-nowrap font-medium text-foreground tabular-nums">
+                      {formatDateDdMmYyyy(item.sessionDate)}
+                    </td>
+                    <td className="whitespace-nowrap text-muted-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {formatSessionTimeRange(item.startTime, item.endTime, {
+                            includeZone: false,
+                          })}
+                        </span>
+                      </span>
+                    </td>
+                    <td>
                       <SessionStatusBadge status={item.status} />
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
-                      <div className="font-medium text-foreground">
-                        {item.counts.present}/{item.counts.totalParticipants} Present (
-                        {formatAttendanceRate(item.counts.attendanceRate)})
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        S:{item.counts.sick} · I:{item.counts.excused} · A:{item.counts.absent}
-                      </div>
+                    <td>
+                      <SessionAttendanceCell counts={item.counts} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <div className="flex items-center justify-end gap-1.5">
                         <Link to="/sessions/$sessionId" params={{ sessionId: item.id }}>
                           <Button variant="outline" size="sm">
@@ -413,6 +529,7 @@ function SessionsListPage() {
                             onClick={() => void handleTransition(item, "cancelled")}
                             aria-label={`Batalkan ${item.sessionName}`}
                             title="Batalkan Session"
+                            className="h-8 w-8 p-0"
                           >
                             <Ban className="h-4 w-4 text-destructive" aria-hidden="true" />
                           </Button>
@@ -425,6 +542,7 @@ function SessionsListPage() {
                             onClick={() => void handleDelete(item)}
                             aria-label={`Hapus ${item.sessionName}`}
                             title="Hapus Session"
+                            className="h-8 w-8 p-0"
                           >
                             <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
                           </Button>
@@ -437,7 +555,7 @@ function SessionsListPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </EcoTableCard>
 
       {/* Create Session Modal */}
       <Modal

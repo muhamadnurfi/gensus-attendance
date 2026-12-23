@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { QrScannerModal } from "@/components/shared/qr-scanner-modal";
 import {
@@ -397,16 +398,16 @@ function SessionDetailPage() {
       </div>
 
       {/* Session Header */}
-      <section className="rounded-xl border border-border bg-card p-6 shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+              <h1 className="eco-display text-2xl tracking-tight text-foreground sm:text-3xl">
                 {session.sessionName}
               </h1>
               <SessionStatusBadge status={session.status} />
             </div>
-            <p className="mt-1.5 text-sm text-muted-foreground tabular-nums">
+            <p className="eco-mono-label mt-1.5 text-xs text-muted-foreground tabular-nums sm:text-sm">
               {formatDateDdMmYyyy(session.sessionDate)} ·{" "}
               {formatSessionTimeRange(session.startTime, session.endTime)} · Dibuat oleh{" "}
               {session.createdByName}
@@ -461,44 +462,46 @@ function SessionDetailPage() {
         </div>
 
         {/* Summary KPI Strip (PRD 11.5) */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
-          <div className="rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Total</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{counts.totalParticipants}</p>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+          <div className="eco-inner-tile bg-secondary p-3">
+            <p className="eco-mono-label text-[11px] text-muted-foreground">Total</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold tabular-nums">
+              {counts.totalParticipants}
+            </p>
           </div>
-          <div className="rounded-lg bg-status-positive-bg/60 p-3">
-            <p className="text-xs text-status-positive-fg">Present</p>
-            <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
+          <div className="eco-inner-tile bg-status-positive-bg p-3">
+            <p className="eco-mono-label text-[11px] text-status-positive-fg">Present</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold text-status-positive-fg tabular-nums">
               {counts.present}
             </p>
           </div>
-          <div className="rounded-lg bg-status-warning-bg/60 p-3">
-            <p className="text-xs text-status-warning-fg">Sick</p>
-            <p className="mt-1 text-lg font-semibold text-status-warning-fg tabular-nums">
+          <div className="eco-inner-tile bg-status-warning-bg p-3">
+            <p className="eco-mono-label text-[11px] text-status-warning-fg">Sick</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold text-status-warning-fg tabular-nums">
               {counts.sick}
             </p>
           </div>
-          <div className="rounded-lg bg-status-info-bg/60 p-3">
-            <p className="text-xs text-status-info-fg">Excused</p>
-            <p className="mt-1 text-lg font-semibold text-status-info-fg tabular-nums">
+          <div className="eco-inner-tile bg-status-info-bg p-3">
+            <p className="eco-mono-label text-[11px] text-status-info-fg">Excused</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold text-status-info-fg tabular-nums">
               {counts.excused}
             </p>
           </div>
-          <div className="rounded-lg bg-status-danger-bg/60 p-3">
-            <p className="text-xs text-status-danger-fg">Absent</p>
-            <p className="mt-1 text-lg font-semibold text-status-danger-fg tabular-nums">
+          <div className="eco-inner-tile bg-status-danger-bg p-3">
+            <p className="eco-mono-label text-[11px] text-status-danger-fg">Absent</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold text-status-danger-fg tabular-nums">
               {counts.absent}
             </p>
           </div>
-          <div className="rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Attendance Rate</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">
+          <div className="eco-inner-tile bg-brand-soft p-3">
+            <p className="eco-mono-label text-[11px] text-accent-foreground">Attendance Rate</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold text-accent-foreground tabular-nums">
               {formatAttendanceRate(counts.attendanceRate)}
             </p>
           </div>
-          <div className="rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Sampai Selesai</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">
+          <div className="eco-inner-tile bg-secondary p-3">
+            <p className="eco-mono-label text-[11px] text-muted-foreground">Sampai Selesai</p>
+            <p className="eco-metric-value mt-1 text-xl font-semibold tabular-nums">
               {counts.stayedTrue}/{counts.present}
             </p>
           </div>
@@ -517,7 +520,7 @@ function SessionDetailPage() {
       <div
         role="tablist"
         aria-label="Mode tampilan Detail Session"
-        className="inline-flex rounded-lg border border-border bg-muted/40 p-1"
+        className="inline-flex flex-wrap rounded-[31px] border border-border bg-card p-1 shadow-2xs"
       >
         <button
           type="button"
@@ -525,9 +528,9 @@ function SessionDetailPage() {
           aria-selected={activeTab === "attendance"}
           onClick={() => setActiveTab("attendance")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+            "inline-flex items-center gap-2 rounded-[31px] px-4 py-2 text-sm font-medium transition-colors",
             activeTab === "attendance"
-              ? "bg-card text-foreground shadow-2xs"
+              ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -540,9 +543,9 @@ function SessionDetailPage() {
           aria-selected={activeTab === "rollcall"}
           onClick={() => setActiveTab("rollcall")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors",
+            "inline-flex items-center gap-2 rounded-[31px] px-4 py-2 text-sm font-medium transition-colors",
             activeTab === "rollcall"
-              ? "bg-card text-foreground shadow-2xs"
+              ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
               : "text-muted-foreground hover:text-foreground",
           )}
         >
@@ -556,7 +559,7 @@ function SessionDetailPage() {
 
       {activeTab === "attendance" ? (
         <>
-          <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+          <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="grid gap-3 md:grid-cols-3">
               <div className="relative md:col-span-2">
                 <Search
@@ -585,22 +588,33 @@ function SessionDetailPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[740px] text-left text-sm">
-                <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <EcoTableCard>
+            <EcoCardHeader
+              title="Daftar Kehadiran"
+              description="Seluruh Participant aktif pada sesi ini beserta status kehadiran dan konfirmasi akhir."
+              stats={[
+                { value: `${counts.present}/${counts.totalParticipants}`, label: "Peserta hadir" },
+                {
+                  value: formatAttendanceRate(counts.attendanceRate),
+                  label: "Attendance rate",
+                },
+              ]}
+            />
+
+            <div className="mt-5 overflow-x-auto">
+              <table className="eco-pill-table min-w-[740px] text-sm">
+                <thead>
                   <tr>
-                    <th className="px-4 py-3">ID</th>
-                    <th className="px-4 py-3">Nama Participant</th>
-                    <th className="px-4 py-3">Kelompok / Desa</th>
-                    <th className="px-4 py-3">Attendance Status</th>
-                    <th className="px-4 py-3">Stayed Until the End</th>
+                    <th>Participant</th>
+                    <th>Kelompok / Desa</th>
+                    <th>Attendance Status</th>
+                    <th>Stayed Until the End</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {filteredParticipants.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                      <td colSpan={4} className="py-10 text-center text-muted-foreground">
                         Tidak ada Participant yang sesuai filter.
                       </td>
                     </tr>
@@ -608,15 +622,24 @@ function SessionDetailPage() {
                     filteredParticipants.map((row) => {
                       const isRowBusy = busyRowId === row.participantUuid;
                       return (
-                        <tr key={row.participantUuid} className="hover:bg-muted/30">
-                          <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
-                            {row.participantId}
+                        <tr key={row.participantUuid}>
+                          <td>
+                            <div className="flex min-w-0 items-center gap-3">
+                              <EcoAvatarChip name={row.fullName} />
+                              <div className="min-w-0">
+                                <p className="truncate font-semibold text-foreground">
+                                  {row.fullName}
+                                </p>
+                                <p className="eco-mono-label truncate text-xs text-muted-foreground">
+                                  {row.participantId}
+                                </p>
+                              </div>
+                            </div>
                           </td>
-                          <td className="px-4 py-3 font-medium text-foreground">{row.fullName}</td>
-                          <td className="px-4 py-3 text-muted-foreground">
+                          <td className="text-muted-foreground">
                             {[row.group, row.village].filter(Boolean).join(" · ")}
                           </td>
-                          <td className="px-4 py-3">
+                          <td>
                             {canEditAttendanceNow ? (
                               <div className="flex items-center gap-2">
                                 <Select
@@ -648,7 +671,7 @@ function SessionDetailPage() {
                               <AttendanceStatusBadge status={row.attendanceStatus} />
                             )}
                           </td>
-                          <td className="px-4 py-3">
+                          <td>
                             {row.attendanceStatus === "present" ? (
                               canEditRollCallNow ? (
                                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
@@ -681,17 +704,17 @@ function SessionDetailPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </EcoTableCard>
         </>
       ) : (
         <section className="space-y-4">
-          <div className="rounded-xl border border-border bg-card p-5 shadow-2xs">
+          <div className="eco-surface rounded-xl border border-border bg-card p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-foreground">
+                <h2 className="eco-display text-xl text-foreground sm:text-2xl">
                   Closing Roll Call — Konfirmasi Sampai Selesai
                 </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                   Hanya menampilkan Participant berstatus Present. Participant yang pulang awal
                   tetap berstatus Present (tidak otomatis menjadi Absent).
                 </p>
@@ -711,33 +734,46 @@ function SessionDetailPage() {
               )}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-4">
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Total Present</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{counts.present}</p>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="eco-inner-tile bg-secondary p-3.5">
+                <p className="eco-mono-label text-[11px] text-muted-foreground">Total Present</p>
+                <p className="eco-metric-value mt-1 text-xl font-semibold tabular-nums">
+                  {counts.present}
+                </p>
               </div>
-              <div className="rounded-lg bg-status-positive-bg/60 p-3">
-                <p className="text-xs text-status-positive-fg">Sampai Selesai</p>
-                <p className="mt-1 text-lg font-semibold text-status-positive-fg tabular-nums">
+              <div className="eco-inner-tile bg-status-positive-bg p-3.5">
+                <p className="eco-mono-label text-[11px] text-status-positive-fg">Sampai Selesai</p>
+                <p className="eco-metric-value mt-1 text-xl font-semibold text-status-positive-fg tabular-nums">
                   {counts.stayedTrue}
                 </p>
               </div>
-              <div className="rounded-lg bg-status-warning-bg/60 p-3">
-                <p className="text-xs text-status-warning-fg">Pulang Awal</p>
-                <p className="mt-1 text-lg font-semibold text-status-warning-fg tabular-nums">
+              <div className="eco-inner-tile bg-status-warning-bg p-3.5">
+                <p className="eco-mono-label text-[11px] text-status-warning-fg">Pulang Awal</p>
+                <p className="eco-metric-value mt-1 text-xl font-semibold text-status-warning-fg tabular-nums">
                   {counts.stayedFalse}
                 </p>
               </div>
-              <div className="rounded-lg bg-muted/50 p-3">
-                <p className="text-xs text-muted-foreground">Belum Dikonfirmasi</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
+              <div className="eco-inner-tile bg-secondary p-3.5">
+                <p className="eco-mono-label text-[11px] text-muted-foreground">
+                  Belum Dikonfirmasi
+                </p>
+                <p className="eco-metric-value mt-1 text-xl font-semibold tabular-nums">
                   {counts.stayedUnconfirmed}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+          <EcoTableCard>
+            <EcoCardHeader
+              title="Daftar Konfirmasi Present"
+              description="Konfirmasi apakah peserta mengikuti kegiatan hingga akhir sesi."
+              stats={[
+                { value: counts.stayedTrue, label: "Sampai selesai" },
+                { value: counts.stayedUnconfirmed, label: "Belum dikonfirmasi" },
+              ]}
+            />
+
             {rollCallParticipants.length === 0 ? (
               <div className="px-6 py-10 text-center">
                 <p className="font-medium text-foreground">
@@ -748,30 +784,33 @@ function SessionDetailPage() {
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="mt-5 space-y-2">
                 {rollCallParticipants.map((row) => {
                   const isRowBusy = busyRowId === row.participantUuid;
                   return (
                     <li
                       key={row.participantUuid}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                      className="eco-pill-row flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
-                      <div className="min-w-0">
-                        <p className="font-medium text-foreground">
-                          {row.fullName}{" "}
-                          <span className="font-mono text-xs text-muted-foreground">
-                            ({row.participantId})
-                          </span>
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {[row.group, row.village].filter(Boolean).join(" · ")}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip name={row.fullName} />
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-foreground">
+                            {row.fullName}{" "}
+                            <span className="eco-mono-label font-mono text-xs font-normal text-muted-foreground">
+                              ({row.participantId})
+                            </span>
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {[row.group, row.village].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
                         <StayedUntilEndBadge value={row.stayedUntilEnd} />
                         {canEditRollCallNow ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <Button
                               size="sm"
                               variant={row.stayedUntilEnd === true ? "default" : "outline"}
@@ -812,7 +851,7 @@ function SessionDetailPage() {
                 })}
               </ul>
             )}
-          </div>
+          </EcoTableCard>
         </section>
       )}
 

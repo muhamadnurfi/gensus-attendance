@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, History, RotateCcw, Search } from "lucide-react";
+import { CalendarDays, Clock, Eye, History, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -137,7 +138,7 @@ function SessionHistoryPage() {
       />
 
       {/* Filters (PRD 14.3) */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-2">
             <Label htmlFor="hist-search" className="text-xs text-muted-foreground">
@@ -212,34 +213,41 @@ function SessionHistoryPage() {
         ) : null}
       </section>
 
-      {/* History Table (PRD 14.2) */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      {/* History Pill-Row Table (PRD 14.2) */}
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Riwayat Session Selesai"
+          description="Ringkasan hasil kehadiran pada seluruh kegiatan pengajian yang telah dilaksanakan."
+          stats={[{ value: effectiveTotal, label: "Session selesai" }]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[860px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Session Name</th>
-                <th className="px-4 py-3">Tanggal & Waktu</th>
-                <th className="px-3 py-3 text-right">Total</th>
-                <th className="px-3 py-3 text-right">Present</th>
-                <th className="px-3 py-3 text-right">Sick</th>
-                <th className="px-3 py-3 text-right">Excused</th>
-                <th className="px-3 py-3 text-right">Absent</th>
-                <th className="px-3 py-3 text-right">Rate</th>
-                <th className="px-3 py-3 text-right">Sampai Selesai</th>
-                <th className="px-4 py-3 text-right">Detail</th>
+                <th>Session</th>
+                <th>Tanggal</th>
+                <th>Waktu</th>
+                <th className="text-right">Total</th>
+                <th className="text-right">P</th>
+                <th className="text-right">S</th>
+                <th className="text-right">E</th>
+                <th className="text-right">A</th>
+                <th className="text-right">Rate</th>
+                <th className="text-right">Selesai</th>
+                <th className="text-right">Detail</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {isLoading && visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={11} className="py-10 text-center text-muted-foreground">
                     Memuat riwayat Session…
                   </td>
                 </tr>
               ) : visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center">
+                  <td colSpan={11} className="py-10 text-center">
                     <p className="font-medium text-foreground">Belum ada Session Selesai</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {hasFilters
@@ -250,34 +258,44 @@ function SessionHistoryPage() {
                 </tr>
               ) : (
                 visibleItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-medium text-foreground">{item.sessionName}</td>
-                    <td className="px-4 py-3 text-muted-foreground tabular-nums">
-                      <div>{formatDateDdMmYyyy(item.sessionDate)}</div>
-                      <div className="text-xs">
-                        {formatSessionTimeRange(item.startTime, item.endTime)}
+                  <tr key={item.id}>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip
+                          icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />}
+                        />
+                        <span className="truncate font-semibold text-foreground">
+                          {item.sessionName}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{item.totalParticipants}</td>
-                    <td className="px-3 py-3 text-right font-medium text-status-positive-fg tabular-nums">
+                    <td className="whitespace-nowrap font-medium text-foreground tabular-nums">
+                      {formatDateDdMmYyyy(item.sessionDate)}
+                    </td>
+                    <td className="whitespace-nowrap text-muted-foreground tabular-nums">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {formatSessionTimeRange(item.startTime, item.endTime, {
+                            includeZone: false,
+                          })}
+                        </span>
+                      </span>
+                    </td>
+                    <td className="text-right tabular-nums">{item.totalParticipants}</td>
+                    <td className="text-right font-semibold text-status-positive-fg tabular-nums">
                       {item.present}
                     </td>
-                    <td className="px-3 py-3 text-right text-status-warning-fg tabular-nums">
-                      {item.sick}
-                    </td>
-                    <td className="px-3 py-3 text-right text-status-info-fg tabular-nums">
-                      {item.excused}
-                    </td>
-                    <td className="px-3 py-3 text-right text-status-danger-fg tabular-nums">
-                      {item.absent}
-                    </td>
-                    <td className="px-3 py-3 text-right font-semibold text-foreground tabular-nums">
+                    <td className="text-right text-status-warning-fg tabular-nums">{item.sick}</td>
+                    <td className="text-right text-status-info-fg tabular-nums">{item.excused}</td>
+                    <td className="text-right text-status-danger-fg tabular-nums">{item.absent}</td>
+                    <td className="text-right font-semibold text-foreground tabular-nums">
                       {formatAttendanceRate(item.attendanceRate)}
                     </td>
-                    <td className="px-3 py-3 text-right text-muted-foreground tabular-nums">
+                    <td className="text-right text-muted-foreground tabular-nums">
                       {item.stayedTrue}/{item.present}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="text-right">
                       <Link to="/sessions/$sessionId" params={{ sessionId: item.id }}>
                         <Button variant="outline" size="sm">
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
@@ -293,8 +311,8 @@ function SessionHistoryPage() {
         </div>
 
         {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            <span className="tabular-nums">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+            <span className="eco-mono-label tabular-nums">
               Halaman {page} dari {totalPages} ({effectiveTotal} Session)
             </span>
             <div className="flex gap-2">
@@ -329,7 +347,7 @@ function SessionHistoryPage() {
             </div>
           </div>
         ) : null}
-      </section>
+      </EcoTableCard>
     </div>
   );
 }

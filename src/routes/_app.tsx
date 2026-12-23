@@ -154,7 +154,7 @@ function AuthenticatedAppLayout() {
   return (
     <div
       data-hydrated={hydrated ? "true" : "false"}
-      className="relative flex min-h-dvh bg-background text-foreground"
+      className="eco-shell-canvas relative flex min-h-dvh bg-background text-foreground"
     >
       <a
         href="#main-content"
@@ -170,8 +170,9 @@ function AuthenticatedAppLayout() {
           <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
         </div>
       ) : null}
-      {/* Desktop Sidebar (sticky full-height so navigation stays reachable while scrolling tables) */}
+      {/* Desktop Sidebar (sticky full-height dark charcoal rail #191C21) */}
       <aside
+        data-surface="dark"
         aria-label="Navigasi utama"
         className={cn(
           "sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-card transition-[width] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none lg:flex print:hidden",
@@ -199,7 +200,7 @@ function AuthenticatedAppLayout() {
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             </span>
             {!sidebarCollapsed ? (
-              <span className="truncate text-[15px] font-semibold">GENSUS</span>
+              <span className="eco-display truncate text-lg tracking-tight">GENSUS</span>
             ) : null}
           </Link>
           <button
@@ -229,11 +230,11 @@ function AuthenticatedAppLayout() {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-10 items-center gap-3 rounded-[31px] px-3.5 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                  sidebarCollapsed && "justify-center px-0",
+                    ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                  sidebarCollapsed && "justify-center rounded-full px-0",
                 )}
                 aria-current={active ? "page" : undefined}
                 title={sidebarCollapsed ? item.label : undefined}
@@ -247,9 +248,9 @@ function AuthenticatedAppLayout() {
 
         <div className="border-t border-border p-3">
           {!sidebarCollapsed ? (
-            <div className="mb-3 rounded-lg border border-border/80 bg-brand-soft/50 px-3 py-2">
+            <div className="mb-3 rounded-2xl border border-border bg-secondary/80 px-3 py-2.5">
               <p className="truncate text-sm font-medium text-foreground">{actor.fullName}</p>
-              <p className="truncate text-xs capitalize text-muted-foreground">
+              <p className="eco-mono-label truncate text-[11px] capitalize text-muted-foreground">
                 {actor.role} · {actor.email}
               </p>
             </div>
@@ -276,9 +277,10 @@ function AuthenticatedAppLayout() {
             aria-label="Tutup menu navigasi"
             tabIndex={-1}
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 bg-foreground/40 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-[2px]"
           />
           <aside
+            data-surface="dark"
             role="dialog"
             aria-modal="true"
             aria-label="Menu navigasi mobile"
@@ -312,10 +314,10 @@ function AuthenticatedAppLayout() {
                     to={item.to}
                     onClick={() => setMobileOpen(false)}
                     className={cn(
-                      "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                      "flex min-h-11 items-center gap-3 rounded-[31px] px-3.5 py-2.5 text-sm transition-colors",
                       active
-                        ? "bg-brand-soft text-accent-foreground font-medium ring-1 ring-inset ring-brand-mid/80"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                        ? "bg-cta font-semibold text-cta-foreground shadow-2xs"
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                     )}
                     aria-current={active ? "page" : undefined}
                   >
@@ -348,7 +350,10 @@ function AuthenticatedAppLayout() {
 
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:hidden print:hidden">
+        <header
+          data-surface="dark"
+          className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-xs lg:hidden print:hidden"
+        >
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -363,7 +368,7 @@ function AuthenticatedAppLayout() {
               <span className="truncate font-semibold tracking-tight">GENSUS</span>
             </div>
           </div>
-          <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium capitalize text-accent-foreground">
+          <span className="eco-mono-label shrink-0 rounded-full border border-brand-mid/40 bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium capitalize text-primary">
             {actor.role}
           </span>
         </header>

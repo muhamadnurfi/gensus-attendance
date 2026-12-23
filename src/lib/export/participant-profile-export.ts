@@ -261,17 +261,17 @@ export async function exportParticipantProfilePdf(
   const marginX = 40;
   const totalWidth = pageWidth - marginX * 2;
 
-  // Brand top accent bar
-  doc.setFillColor(31, 122, 128); // #1F7A80
+  // Brand top accent bar (Eco-Tech Deep Forest #2F4B26)
+  doc.setFillColor(47, 75, 38);
   doc.rect(0, 0, pageWidth, 8, "F");
 
   // Report title & participant profile metadata
-  doc.setTextColor(36, 59, 61); // #243B3D
+  doc.setTextColor(17, 24, 39); // #111827
   doc.setFontSize(14.5);
   doc.text("GENSUS — Participant Profile & Attendance History", marginX, 38);
 
   doc.setFontSize(9.5);
-  doc.setTextColor(85, 105, 108);
+  doc.setTextColor(75, 85, 99); // #4B5563
   doc.text(
     `${participant.participantId} — ${participant.fullName} (${formatParticipantActiveLabel(participant.status)})`,
     marginX,
@@ -301,14 +301,14 @@ export async function exportParticipantProfilePdf(
 
   attendanceKpis.forEach((kpi, index) => {
     const x = marginX + index * (row1BoxWidth + boxGap);
-    doc.setFillColor(245, 252, 252); // #F5FCFC
-    doc.setDrawColor(203, 241, 245); // #CBF1F5
+    doc.setFillColor(241, 243, 236); // #F1F3EC
+    doc.setDrawColor(205, 216, 191); // #CDD8BF
     doc.roundedRect(x, row1Y, row1BoxWidth, boxHeight, 4, 4, "FD");
     doc.setFontSize(7.2);
-    doc.setTextColor(90, 110, 112);
+    doc.setTextColor(75, 85, 99);
     doc.text(kpi.label, x + 7, row1Y + 14);
     doc.setFontSize(11.5);
-    doc.setTextColor(36, 59, 61);
+    doc.setTextColor(17, 24, 39);
     doc.text(kpi.value, x + 7, row1Y + 31);
   });
 
@@ -324,14 +324,14 @@ export async function exportParticipantProfilePdf(
 
   rollCallKpis.forEach((kpi, index) => {
     const x = marginX + index * (row2BoxWidth + boxGap);
-    doc.setFillColor(248, 252, 252);
-    doc.setDrawColor(220, 233, 234);
+    doc.setFillColor(245, 247, 241); // #F5F7F1
+    doc.setDrawColor(205, 216, 191); // #CDD8BF
     doc.roundedRect(x, row2Y, row2BoxWidth, boxHeight, 4, 4, "FD");
     doc.setFontSize(7.5);
-    doc.setTextColor(90, 110, 112);
+    doc.setTextColor(75, 85, 99);
     doc.text(kpi.label, x + 8, row2Y + 14);
     doc.setFontSize(11.5);
-    doc.setTextColor(36, 59, 61);
+    doc.setTextColor(17, 24, 39);
     doc.text(kpi.value, x + 8, row2Y + 31);
   });
 
@@ -350,15 +350,15 @@ export async function exportParticipantProfilePdf(
     styles: {
       fontSize: 8.5,
       cellPadding: 5,
-      textColor: [36, 59, 61],
+      textColor: [17, 24, 39],
     },
     headStyles: {
-      fillColor: [31, 122, 128],
+      fillColor: [47, 75, 38],
       textColor: 255,
       fontStyle: "bold",
     },
     alternateRowStyles: {
-      fillColor: [248, 252, 252],
+      fillColor: [245, 247, 241],
     },
     columnStyles: {
       0: { cellWidth: 28, halign: "center" },

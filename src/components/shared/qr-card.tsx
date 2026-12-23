@@ -67,13 +67,13 @@ export function QrCard({
   <meta charset="utf-8" />
   <title>Kartu QR — ${safeId}</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; padding: 24px; margin: 0; color: #243b3d; }
-    .card { border: 1px solid #dce9ea; border-radius: 12px; padding: 24px; text-align: center; width: 280px; }
-    .brand { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #1f7a80; font-weight: 700; }
-    .name { font-size: 18px; font-weight: 700; margin: 10px 0 4px; }
-    .meta { font-size: 13px; color: #586c6f; margin: 0 0 16px; }
-    img { width: 220px; height: 220px; display: block; margin: 0 auto 12px; }
-    .id { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 600; background: #e3fdfd; color: #1b656a; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+    body { font-family: "Inter", system-ui, -apple-system, sans-serif; display: flex; justify-content: center; padding: 24px; margin: 0; color: #111827; background: #ffffff; }
+    .card { border: 1px solid #cdd8bf; border-radius: 24px; padding: 24px; text-align: center; width: 280px; background: #ffffff; }
+    .brand { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #2f4b26; font-weight: 700; }
+    .name { font-size: 18px; font-weight: 700; margin: 10px 0 4px; color: #111827; }
+    .meta { font-size: 13px; color: #4b5563; margin: 0 0 16px; }
+    img { width: 220px; height: 220px; display: block; margin: 0 auto 12px; background: #ffffff; }
+    .id { font-family: ui-monospace, monospace; font-size: 14px; font-weight: 600; background: #ebf1e2; color: #2f4b26; padding: 4px 12px; border-radius: 9999px; display: inline-block; }
   </style>
 </head>
 <body>
@@ -91,14 +91,17 @@ export function QrCard({
   }
 
   return (
-    <div className="flex flex-col items-center rounded-xl border border-border bg-muted/30 p-5 text-center">
-      <p className="text-xs font-semibold uppercase tracking-wider text-primary">Kartu QR GENSUS</p>
-      <p className="mt-1 text-base font-semibold text-foreground">{fullName}</p>
+    <div className="eco-inner-tile flex flex-col items-center bg-secondary p-5 text-center">
+      <p className="eco-mono-label text-xs font-semibold uppercase tracking-wider text-primary">
+        Kartu QR GENSUS
+      </p>
+      <p className="eco-display mt-1 text-lg text-foreground">{fullName}</p>
       <p className="text-xs text-muted-foreground">
         {[group, village].filter(Boolean).join(" · ")}
       </p>
 
-      <div className="my-4 flex h-56 w-56 items-center justify-center rounded-lg border border-border bg-card p-3 shadow-2xs">
+      {/* Always keep pure solid #FFFFFF optical background behind QR code for reliable camera scanning */}
+      <div className="my-4 flex h-56 w-56 items-center justify-center rounded-2xl border border-border bg-white p-3 shadow-2xs">
         {dataUrl ? (
           <img
             src={dataUrl}
@@ -110,7 +113,7 @@ export function QrCard({
         )}
       </div>
 
-      <p className="rounded-md bg-muted px-2.5 py-1 font-mono text-xs font-medium text-foreground">
+      <p className="eco-mono-label rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-primary">
         {participantId}
       </p>
       <p className="mt-2 max-w-xs text-xs text-muted-foreground">

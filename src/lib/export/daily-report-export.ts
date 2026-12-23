@@ -225,17 +225,17 @@ export async function exportDailyReportPdf(
     ? formatSessionTimeRange(report.selectedSession.startTime, report.selectedSession.endTime)
     : "-";
 
-  // Brand top accent bar
-  doc.setFillColor(31, 122, 128); // #1F7A80
+  // Brand top accent bar (Eco-Tech Deep Forest #2F4B26)
+  doc.setFillColor(47, 75, 38);
   doc.rect(0, 0, pageWidth, 8, "F");
 
   // Report title & session metadata
-  doc.setTextColor(36, 59, 61); // #243B3D
+  doc.setTextColor(17, 24, 39); // #111827
   doc.setFontSize(15);
   doc.text("GENSUS Attendance System — Laporan Harian", marginX, 40);
 
   doc.setFontSize(9.5);
-  doc.setTextColor(85, 105, 108);
+  doc.setTextColor(75, 85, 99); // #4B5563
   doc.text(`Tanggal: ${report.dateLabel} (${formatDateDdMmYyyy(report.date)})`, marginX, 58);
   doc.text(`Sesi: ${sessionName}  |  Waktu: ${sessionTime}`, marginX, 72);
   doc.text(`Filter Aktif: ${buildActiveFilterLabel(activeFilters)}`, marginX, 86);
@@ -258,14 +258,14 @@ export async function exportDailyReportPdf(
 
   kpis.forEach((kpi, index) => {
     const x = marginX + index * (boxWidth + boxGap);
-    doc.setFillColor(245, 252, 252); // #F5FCFC
-    doc.setDrawColor(203, 241, 245); // #CBF1F5
+    doc.setFillColor(241, 243, 236); // #F1F3EC
+    doc.setDrawColor(205, 216, 191); // #CDD8BF
     doc.roundedRect(x, boxY, boxWidth, boxHeight, 4, 4, "FD");
     doc.setFontSize(7.5);
-    doc.setTextColor(90, 110, 112);
+    doc.setTextColor(75, 85, 99);
     doc.text(kpi.label, x + 8, boxY + 15);
     doc.setFontSize(12);
-    doc.setTextColor(36, 59, 61);
+    doc.setTextColor(17, 24, 39);
     doc.text(kpi.value, x + 8, boxY + 32);
   });
 
@@ -288,15 +288,15 @@ export async function exportDailyReportPdf(
     styles: {
       fontSize: 8.5,
       cellPadding: 5,
-      textColor: [36, 59, 61],
+      textColor: [17, 24, 39],
     },
     headStyles: {
-      fillColor: [31, 122, 128],
+      fillColor: [47, 75, 38],
       textColor: 255,
       fontStyle: "bold",
     },
     alternateRowStyles: {
-      fillColor: [248, 252, 252],
+      fillColor: [245, 247, 241],
     },
     columnStyles: {
       0: { cellWidth: 26, halign: "center" },

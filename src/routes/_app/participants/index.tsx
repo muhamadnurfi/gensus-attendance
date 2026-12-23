@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { QrCard } from "@/components/shared/qr-card";
@@ -360,6 +361,12 @@ function ParticipantsPage() {
   ]);
 
   const effectiveTotal = isCompleteDataset ? filteredAllItems.length : data.total;
+  const activeCount = useMemo(
+    () =>
+      (isCompleteDataset ? filteredAllItems : data.items).filter((i) => i.status === "active")
+        .length,
+    [isCompleteDataset, filteredAllItems, data.items],
+  );
   const totalPages = Math.max(1, Math.ceil(effectiveTotal / DISPLAY_PAGE_SIZE));
   const visibleItems = useMemo(() => {
     if (!isCompleteDataset) {
@@ -395,7 +402,7 @@ function ParticipantsPage() {
       ) : null}
 
       {/* Search & Filters */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search
@@ -481,31 +488,39 @@ function ParticipantsPage() {
         ) : null}
       </section>
 
-      {/* Responsive Table */}
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      {/* Eco-Tech Pill-Row Participant Table */}
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Daftar Participant"
+          description="Klik nama peserta atau ikon mata untuk membuka profil dan riwayat kehadiran."
+          stats={[
+            { value: effectiveTotal, label: "Total participant" },
+            ...(isCompleteDataset ? [{ value: activeCount, label: "Peserta aktif" }] : []),
+          ]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[760px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">ID</th>
-                <th className="px-4 py-3">Nama Lengkap</th>
-                <th className="px-4 py-3">Batch</th>
-                <th className="px-4 py-3">Kelompok</th>
-                <th className="px-4 py-3">Desa</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Aksi</th>
+                <th>Participant</th>
+                <th>Batch</th>
+                <th>Kelompok</th>
+                <th>Desa</th>
+                <th>Status</th>
+                <th className="text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {isLoading && visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={6} className="py-10 text-center text-muted-foreground">
                     Memuat data Participant…
                   </td>
                 </tr>
               ) : visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center">
+                  <td colSpan={6} className="py-10 text-center">
                     <p className="font-medium text-foreground">Belum ada Participant ditemukan</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {hasFilters
@@ -516,37 +531,40 @@ function ParticipantsPage() {
                 </tr>
               ) : (
                 visibleItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3 font-mono text-xs font-medium text-foreground">
-                      {item.participantId}
+                  <tr key={item.id}>
+                    <td>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <EcoAvatarChip name={item.fullName} />
+                        <div className="min-w-0">
+                          <Link
+                            to="/participants/$participantId"
+                            params={{ participantId: item.id }}
+                            className="block truncate rounded-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {item.fullName}
+                          </Link>
+                          <p className="eco-mono-label truncate text-xs text-muted-foreground">
+                            {item.participantId}
+                          </p>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 font-medium text-foreground">
-                      <Link
-                        to="/participants/$participantId"
-                        params={{ participantId: item.id }}
-                        className="rounded-sm hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {item.fullName}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <Badge tone="neutral">{formatBatchLabel(item.batch)}</Badge>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {formatGroupDisplay(item.group)}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{item.village}</td>
-                    <td className="px-4 py-3">
+                    <td className="text-foreground/90">{formatGroupDisplay(item.group)}</td>
+                    <td className="text-muted-foreground">{item.village}</td>
+                    <td>
                       <ActiveStatusBadge status={item.status} />
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td>
+                      <div className="flex items-center justify-end gap-1">
                         <Link
                           to="/participants/$participantId"
                           params={{ participantId: item.id }}
                           aria-label={`Lihat profil dan riwayat ${item.fullName}`}
                           title="Participant Profile & Attendance History"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Eye className="h-4 w-4" aria-hidden="true" />
                         </Link>
@@ -556,6 +574,7 @@ function ParticipantsPage() {
                           onClick={() => setQrParticipant(item)}
                           aria-label={`Lihat QR Code ${item.fullName}`}
                           title="Preview & Cetak QR"
+                          className="h-8 w-8 p-0"
                         >
                           <QrCode className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -567,6 +586,7 @@ function ParticipantsPage() {
                               onClick={() => openEditModal(item)}
                               aria-label={`Edit ${item.fullName}`}
                               title="Edit"
+                              className="h-8 w-8 p-0"
                             >
                               <Edit3 className="h-4 w-4" aria-hidden="true" />
                             </Button>
@@ -580,6 +600,7 @@ function ParticipantsPage() {
                                   : `Aktifkan ${item.fullName}`
                               }
                               title={item.status === "active" ? "Nonaktifkan" : "Aktifkan"}
+                              className="h-8 w-8 p-0"
                             >
                               <Power className="h-4 w-4" aria-hidden="true" />
                             </Button>
@@ -589,6 +610,7 @@ function ParticipantsPage() {
                               onClick={() => void handleDelete(item)}
                               aria-label={`Hapus ${item.fullName}`}
                               title="Hapus"
+                              className="h-8 w-8 p-0"
                             >
                               <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
                             </Button>
@@ -604,8 +626,8 @@ function ParticipantsPage() {
         </div>
 
         {totalPages > 1 ? (
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            <span className="tabular-nums">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+            <span className="eco-mono-label tabular-nums">
               Halaman {page} dari {totalPages} ({effectiveTotal} Participant)
             </span>
             <div className="flex gap-2">
@@ -640,7 +662,7 @@ function ParticipantsPage() {
             </div>
           </div>
         ) : null}
-      </section>
+      </EcoTableCard>
 
       {/* Create / Edit Modal */}
       <Modal

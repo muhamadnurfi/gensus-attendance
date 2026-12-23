@@ -26,9 +26,9 @@ function EmptyParticipantProfilePage() {
         title="Participant Profile & Attendance History"
         description="Profil peserta dan riwayat kehadiran pada seluruh sesi yang telah selesai."
       />
-      <section className="rounded-xl border border-border bg-card px-6 py-12 text-center shadow-2xs">
+      <section className="eco-surface rounded-xl border border-border bg-card px-6 py-12 text-center">
         <Users className="mx-auto h-10 w-10 text-muted-foreground/70" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-semibold text-foreground">Belum Ada Data Participant</h2>
+        <h2 className="eco-display mt-3 text-lg text-foreground">Belum Ada Data Participant</h2>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
           Tambahkan peserta terlebih dahulu pada halaman Participants untuk melihat profil dan
           statistik kehadirannya.

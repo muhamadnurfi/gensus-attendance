@@ -60,103 +60,54 @@ help users make decisions.
 
 ### 3.1 Brand character
 
-Use a light, clean, soft-cyan visual identity inspired by the existing
-GENSUS prototype. Cyan is the primary accent; neutral surfaces and dark
-readable text carry most of the interface.
+GENSUS uses the **Eco-Tech** visual identity: a calm sage-stone outer canvas (`#CED1C3`), generous warm off-white cards (`#FAFBF8`), soft sage pill-row tables (`#F1F3EC`), an isolated dark charcoal navigation rail (`#191C21`), and crisp Eco-Tech sage CTA controls (`#B6CC9D` / `#A1B887` with `#000000` ink).
 
 ### 3.2 Color tokens
 
-Use CSS variables / semantic Tailwind tokens rather than scattering raw
-hex values through components.
+Use CSS variables / semantic Tailwind tokens defined in `src/styles/app.css` rather than scattering raw hex values through components.
 
----
+| Token                             | Value                 | Role & Measured Contrast                                                                                                                     |
+| --------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--background`                    | `#CED1C3`             | Outer sage-stone app canvas (`#111827` text = **11.43:1 AAA**)                                                                               |
+| `--card`                          | `#FAFBF8`             | Warm off-white modular cards & dialogs (`#111827` = **17.08:1 AAA**)                                                                         |
+| `--secondary` / `--pill-row-tint` | `#F1F3EC`             | Alternating pill-row fill & nested tiles (`#111827` = **15.86:1 AAA**)                                                                       |
+| `--field`                         | `#FFFFFF`             | Form inputs and selects on light cards                                                                                                       |
+| `--foreground`                    | `#111827`             | Primary text on canvas and cards                                                                                                             |
+| `--muted-foreground`              | `#4B5563`             | Secondary text (**4.87:1 AA** on canvas, **7.28:1 AAA** on cards)                                                                            |
+| `--cta` / `--cta-hover`           | `#B6CC9D` / `#A1B887` | Primary pill CTA buttons & active sidebar pill (`#000000` ink = **12.11:1 / 9.72:1 AAA**)                                                    |
+| `--primary` / `--brand-strong`    | `#2F4B26`             | Deep forest green links, icons, charts, & PDF headers (**9.38:1 AAA** on cards)                                                              |
+| `--brand-soft`                    | `#EBF1E2`             | Avatar chips, icon medallions, highlight KPI tiles                                                                                           |
+| `--brand-mid`                     | `#CDD8BF`             | Subtle sage borders & print accents                                                                                                          |
+| `[data-surface="dark"]`           | `#191C21`             | Isolated dark sidebar, mobile drawer, & mobile top bar (`#F4F6F0` = **15.69:1 AAA**, `#AEB6A8` = **8.18:1 AAA**, `#B6CC9D` = **9.85:1 AAA**) |
+| `--status-positive-bg` / `-fg`    | `#E7F3E6` / `#1F5129` | Present / Active / Sampai Selesai (**8.10:1 AAA**)                                                                                           |
+| `--status-warning-bg` / `-fg`     | `#FDF3DC` / `#7A4A0B` | Sick / Pulang Awal (**6.77:1 AA+**)                                                                                                          |
+| `--status-info-bg` / `-fg`        | `#E7F1FC` / `#1D4E89` | Excused / Scheduled (**7.34:1 AAA**)                                                                                                         |
+| `--status-danger-bg` / `-fg`      | `#FCEAEA` / `#9F2225` | Absent / Cancelled / Errors (**6.63:1 AA+**)                                                                                                 |
+| `--status-neutral-bg` / `-fg`     | `#ECEFE6` / `#3E453B` | Completed / Inactive / Unconfirmed (**8.52:1 AAA**)                                                                                          |
 
-Token Suggested value Use
+**Color implementation notes**
 
----
-
-`--brand` `#71C9CE` Primary accent,
-selected navigation,
-key highlights
-
-`--brand-soft` `#E3FDFD` Subtle accent
-background
-
-`--brand-tint` `#CBF1F5` Secondary accent
-surfaces
-
-`--brand-mid` `#A6E3E9` Decorative or
-selected-state support
-
-`--brand-strong` `#399FA5` Strong accent, links,
-focus accents; check
-contrast before text
-use
-
-`--background` `#F5FCFC` App background
-
-`--surface` `#FFFFFF` Cards, dialogs,
-popovers
-
-`--foreground` `#243B3D` Primary text
-
-`--muted` `#647477` Secondary text
-
-`--border` `#DCE9EA` Borders and separators
-
-`--input` `#DCE9EA` Input borders
-
-`--focus` `#399FA5` Keyboard focus ring
-
-`--danger` `#B42318` Destructive actions and
-errors
-
-`--warning` `#A15C07` Warnings and attention
-states
-
-`--success` `#18794E` Success feedback
-
-## `--info` `#245CA6` Informational states
-
-**Color implementation notes** - Validate foreground/background
-contrast, especially for buttons, badges, and small text. - Avoid using
-pale cyan as a text color on white. - Prefer semantic tokens such as
-`success`, `warning`, and `danger` over hard-coded colors. - If dark
-mode is implemented, define a complete semantic palette; do not simply
-invert colors.
+- Never use pale sage (`#B6CC9D`) as text on light cards (`#FAFBF8`); reserve `#B6CC9D` for filled CTA pills with `#000000` ink and dark-sidebar accents (`[data-surface="dark"]`).
+- Always keep a solid `#FFFFFF` background behind QR code images (`src/components/shared/qr-card.tsx`) for optical camera reliability.
+- Print stylesheets (`@media print`) and PDF exports (`src/lib/export/*.ts`) use `#2F4B26` deep forest headers and `#F1F3EC` summary tiles on pure white paper.
 
 ## 4. Typography
 
--   Use a clean UI sans-serif font. Prefer the existing project font if
-    already established; otherwise use a system-friendly stack such as
-    `Inter, ui-sans-serif, system-ui, sans-serif`.
--   Body text should be comfortable to scan, typically around 14--16px.
--   Page titles should be prominent but compact; avoid oversized hero
-    typography in admin pages.
--   Use medium or semibold weight for labels, section titles, and table
-    headers.
--   Use tabular numerals for attendance counts, dates, and percentages
-    where available.
--   Keep line length and text density readable; avoid long paragraphs
-    inside dashboard cards.
+- **Display headings & metric numerals:** `Gloock` (`.eco-display`, `.eco-metric-value`) for page titles, card headers, and primary KPI values.
+- **Body & UI copy:** `Inter` (`400`, `500`, `600`, `700`) for readable tables, forms, and descriptions.
+- **Technical labels, IDs, dates & badges:** `JetBrains Mono` (`.eco-mono-label`) for eyebrows, Participant IDs (`GNS-01`), timestamps, and KPI labels.
+- Always pair numeric metrics, dates, and percentages with `tabular-nums`.
 
-Suggested hierarchy: - Page title: 24--30px, semibold - Section title:
-18--20px, semibold - Card title: 15--17px, semibold - Body: 14--16px,
-regular - Helper / metadata: 12--14px, muted but accessible
+## 5. Spacing, Shape, Elevation & Pill-Row Tables
 
-## 5. Spacing, Shape, and Elevation
-
-Use a consistent spacing scale based on 4px increments: - 4px: tight
-icon/text spacing - 8px: compact control spacing - 12px: small group
-spacing - 16px: standard component padding - 24px: section spacing -
-32px: large page section spacing
-
-Guidance: - Cards: usually 16--24px internal padding. - Form fields:
-8--12px vertical spacing between label, input, and helper text. - Page
-content: use a consistent responsive gutter. - Border radius: modest and
-consistent (roughly 8--12px for controls/cards; larger only for dialogs
-or prominent surfaces). - Prefer subtle borders over heavy shadows.
-Elevation should clarify layering, not decorate every card.
+- **Card radius (`--radius-card`):** `24px` (`1.5rem`) on mobile, `32px` (`2rem`) on `sm:` desktop (`rounded-xl`).
+- **Control radius:** `31px` pill buttons (`rounded-[31px]`), `14px` inputs/selects (`--radius: 0.875rem`), `18px` inner KPI tiles (`.eco-inner-tile`), and `9999px` badges.
+- **Elevation:** Soft warm drop shadow (`.eco-surface`) with subtle `-2px` hover lift on clickable cards (`prefers-reduced-motion` respected).
+- **Eco-Tech Pill-Row Table Pattern (`.eco-pill-table`, `src/components/shared/eco-table.tsx`):**
+  - `EcoTableCard` + `EcoCardHeader` (Gloock title on the leading edge, inline KPI counters separated by vertical hairlines on the trailing edge).
+  - Borderless muted column headers (`--pill-header-fg: #5C6458`) with no heavy header fill or horizontal row dividers.
+  - Capsule rows (`border-radius: 28px`, `border-spacing: 0 8px`) alternating `#F1F3EC` and `#FAFBF8`, paired with circular `EcoAvatarChip` (`flex-shrink: 0`) and two-line primary/secondary leading cells.
+  - Exception: Monthly Recap matrix (`src/routes/_app/recap.tsx`) uses a compact grid table inside `EcoTableCard` so multi-session horizontal columns remain legible.
 
 ## 6. Application Shell
 

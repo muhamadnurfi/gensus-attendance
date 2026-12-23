@@ -109,38 +109,34 @@ function LoginPage() {
   }
 
   return (
-    <main className="relative grid min-h-dvh w-full overflow-x-clip bg-background lg:grid-cols-12">
+    <main className="eco-shell-canvas relative grid min-h-dvh w-full overflow-x-clip bg-background lg:grid-cols-12">
       {/* Left Section — Focused Authentication Panel */}
       <section className="relative flex flex-col justify-between px-4 py-8 sm:px-8 md:px-12 lg:col-span-5 lg:bg-card lg:px-10 lg:py-10 xl:px-14">
-        {/* Subtle Mobile/Tablet Top Ambient Cyan Glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#E3FDFD]/90 via-[#CBF1F5]/30 to-transparent lg:hidden"
-        />
-
         {/* Brand Identity Header */}
         <header className="relative z-10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#1F7A80] to-[#399FA5] text-white shadow-xs ring-1 ring-[#71C9CE]/40">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#191C21] text-brand shadow-xs ring-1 ring-inset ring-brand/40">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="leading-tight">
-              <p className="text-base font-semibold tracking-tight text-foreground">GENSUS</p>
-              <p className="text-[11px] font-medium text-muted-foreground">Attendance System</p>
+              <p className="eco-display text-lg tracking-tight text-foreground">GENSUS</p>
+              <p className="eco-mono-label text-[11px] font-medium text-muted-foreground">
+                Attendance System
+              </p>
             </div>
           </div>
-          <span className="inline-flex items-center rounded-full border border-brand-mid/70 bg-brand-soft px-2.5 py-0.5 text-[11px] font-medium text-accent-foreground">
+          <span className="eco-mono-label inline-flex items-center rounded-full border border-brand-mid bg-brand-soft px-3 py-0.5 text-[11px] font-medium text-accent-foreground">
             Admin &amp; Panitia
           </span>
         </header>
 
         {/* Centered Auth Card / Form Container */}
-        <div className="relative z-10 mx-auto my-8 w-full max-w-[420px] rounded-2xl border border-border bg-card/95 p-6 shadow-xs backdrop-blur-md sm:p-8 lg:my-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+        <div className="eco-surface relative z-10 mx-auto my-8 w-full max-w-[420px] rounded-xl border border-border bg-card p-6 sm:p-8 lg:my-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           <div className="mb-7 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-strong">
+            <p className="eco-mono-label text-xs font-semibold uppercase tracking-widest text-brand-strong">
               Welcome Back
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
+            <h1 className="eco-display text-2xl tracking-tight text-foreground sm:text-3xl">
               Masuk ke GENSUS
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
@@ -191,7 +187,7 @@ function LoginPage() {
                   }}
                   aria-invalid={fieldErrors.identifier ? "true" : undefined}
                   aria-describedby={fieldErrors.identifier ? "login-identifier-error" : undefined}
-                  className="h-11 rounded-lg bg-background/60 pl-10 focus-visible:bg-card"
+                  className="h-11 rounded-lg pl-10"
                   required
                 />
               </div>
@@ -229,7 +225,7 @@ function LoginPage() {
                   }}
                   aria-invalid={fieldErrors.password ? "true" : undefined}
                   aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
-                  className="h-11 rounded-lg bg-background/60 pr-11 pl-10 focus-visible:bg-card"
+                  className="h-11 rounded-lg pr-11 pl-10"
                   required
                 />
                 <button
@@ -260,7 +256,7 @@ function LoginPage() {
               type="submit"
               size="lg"
               aria-disabled={isPending ? "true" : undefined}
-              className="mt-2 h-11 w-full rounded-lg bg-gradient-to-r from-[#1F7A80] to-[#2B8B91] text-white shadow-sm transition-all hover:from-[#186469] hover:to-[#22767B] hover:shadow"
+              className="mt-2 h-11 w-full"
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               <span>Masuk</span>
@@ -268,7 +264,7 @@ function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 rounded-xl border border-border/80 bg-brand-soft/50 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
+          <div className="mt-6 rounded-2xl border border-border bg-secondary px-4 py-3 text-xs leading-relaxed text-muted-foreground">
             Peserta pengajian tidak memerlukan akun login. Hubungi Admin jika Anda membutuhkan akses
             Panitia.
           </div>
@@ -277,7 +273,7 @@ function LoginPage() {
         {/* Subtle Footer Metadata */}
         <footer className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <span>GENSUS · Generus Siap Untuk Sabilillah</span>
-          <span className="inline-flex items-center gap-1">
+          <span className="eco-mono-label inline-flex items-center gap-1">
             <Lock className="h-3 w-3 text-brand-strong" aria-hidden="true" />
             <span>Akses terverifikasi server</span>
           </span>

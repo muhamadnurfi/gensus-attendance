@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Eye, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
+import { Clock, Eye, Lock, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EcoAvatarChip, EcoCardHeader, EcoTableCard } from "@/components/shared/eco-table";
 import { FeedbackBanner } from "@/components/shared/feedback-banner";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
@@ -328,7 +329,7 @@ function AuditLogPage() {
       {/* Filters (PRD 16.5) */}
       <section
         aria-label="Filter Audit Log"
-        className="rounded-xl border border-border bg-card p-4 shadow-2xs"
+        className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5"
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
           <div className="min-w-0 space-y-1 sm:col-span-2 xl:col-span-2">
@@ -437,32 +438,35 @@ function AuditLogPage() {
         />
       ) : null}
 
-      {/* Read-Only Audit Log Table (PRD 16.5) */}
-      <section
-        aria-label="Tabel Audit Log"
-        className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs"
-      >
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[840px] text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      {/* Read-Only Audit Log Pill-Row Table (PRD 16.5) */}
+      <EcoTableCard>
+        <EcoCardHeader
+          title="Rekam Jejak Audit"
+          description="Seluruh aktivitas mutasi dan autentikasi yang tercatat permanen di PostgreSQL."
+          stats={[{ value: effectiveTotal, label: "Total catatan" }]}
+        />
+
+        <div className="mt-5 overflow-x-auto">
+          <table className="eco-pill-table min-w-[840px] text-sm">
+            <thead>
               <tr>
-                <th className="px-4 py-3">Waktu</th>
-                <th className="px-4 py-3">Aktor</th>
-                <th className="px-4 py-3">Aktivitas</th>
-                <th className="px-4 py-3">Ringkasan Perubahan</th>
-                <th className="px-4 py-3 text-right">Detail</th>
+                <th>Aktor</th>
+                <th>Waktu</th>
+                <th>Aktivitas</th>
+                <th>Ringkasan Perubahan</th>
+                <th className="text-right">Detail</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody>
               {isLoading && visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={5} className="py-10 text-center text-muted-foreground">
                     Memuat catatan Audit Log…
                   </td>
                 </tr>
               ) : visibleItems.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
+                  <td colSpan={5} className="py-10 text-center">
                     <p className="font-medium text-foreground">Tidak ada catatan Audit Log</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {hasFilters
@@ -482,32 +486,42 @@ function AuditLogPage() {
                   const hasSnapshot = Boolean(log.beforeValue || log.afterValue);
 
                   return (
-                    <tr key={log.id} className="hover:bg-muted/30">
-                      <td className="px-4 py-3 align-top text-muted-foreground tabular-nums">
-                        <div className="font-medium text-foreground">{time.dateDisplay}</div>
-                        <div className="text-xs">{time.timeDisplay}</div>
-                      </td>
-                      <td className="px-4 py-3 align-top">
-                        <div className="font-medium text-foreground">{log.actorName}</div>
-                        <div className="mt-1">
-                          <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
+                    <tr key={log.id}>
+                      <td>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <EcoAvatarChip name={log.actorName} />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-foreground">
+                              {log.actorName}
+                            </p>
+                            <div className="mt-0.5">
+                              <Badge tone={roleMeta.tone}>{roleMeta.label}</Badge>
+                            </div>
+                          </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 align-top">
+                      <td className="whitespace-nowrap text-muted-foreground tabular-nums">
+                        <div className="font-medium text-foreground">{time.dateDisplay}</div>
+                        <div className="mt-0.5 inline-flex items-center gap-1 text-xs">
+                          <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          <span>{time.timeDisplay}</span>
+                        </div>
+                      </td>
+                      <td>
                         <Badge tone={actionMeta.tone}>{actionMeta.label}</Badge>
                         <div className="mt-1 text-xs text-muted-foreground">
                           {TARGET_TYPE_LABEL[log.targetType] ?? log.targetType}
                         </div>
                       </td>
-                      <td className="max-w-md px-4 py-3 align-top">
+                      <td className="max-w-md">
                         <p className="text-foreground">{log.summary}</p>
                         {log.targetId ? (
-                          <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+                          <p className="eco-mono-label mt-1 truncate font-mono text-xs text-muted-foreground">
                             ID: {log.targetId}
                           </p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3 text-right align-top">
+                      <td className="text-right">
                         <Button
                           variant="outline"
                           size="sm"
@@ -527,8 +541,8 @@ function AuditLogPage() {
         </div>
 
         {totalPages > 1 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-xs text-muted-foreground">
-            <span className="tabular-nums">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+            <span className="eco-mono-label tabular-nums">
               Halaman {page} dari {totalPages} ({effectiveTotal} catatan)
             </span>
             <div className="flex gap-2">
@@ -563,7 +577,7 @@ function AuditLogPage() {
             </div>
           </div>
         ) : null}
-      </section>
+      </EcoTableCard>
 
       {/* Detail Perubahan Modal (Read-only) */}
       <Modal
@@ -575,7 +589,7 @@ function AuditLogPage() {
       >
         {selectedLog ? (
           <div className="space-y-5">
-            <dl className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3.5 text-sm sm:grid-cols-2">
+            <dl className="eco-inner-tile grid gap-3 bg-secondary p-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted-foreground">Waktu Tercatat</dt>
                 <dd className="mt-0.5 font-medium text-foreground tabular-nums">

@@ -2,23 +2,34 @@
 
 @theme inline {
   --font-sans:
-    "Lexend Deca", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+    "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Gloock", Georgia, "Times New Roman", serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
 
-  /* GENSUS Brand Tokens (DESIGN.md Section 3.2) */
+  /* GENSUS Eco-Tech Brand Tokens */
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
   --color-brand-tint: var(--brand-tint);
   --color-brand-mid: var(--brand-mid);
   --color-brand-strong: var(--brand-strong);
 
+  /* Primary Eco-Tech CTA Pill Button Tokens (#B6CC9D / #A1B887 with #000000 ink) */
+  --color-cta: var(--cta);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-cta-hover: var(--cta-hover);
+
   /* Semantic Surface & Text Tokens */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -31,7 +42,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Semantic Status Tokens (DESIGN.md Section 3.2 & 8 — verified WCAG AA >= 4.5:1) */
+  /* Semantic Status Tokens (measured WCAG AA/AAA on #FAFBF8 & #F1F3EC) */
   --color-status-positive-bg: var(--status-positive-bg);
   --color-status-positive-fg: var(--status-positive-fg);
   --color-status-warning-bg: var(--status-warning-bg);
@@ -46,52 +57,74 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius-card);
 }
 
 :root {
-  /* GENSUS Soft-Cyan Brand Identity (DESIGN.md Section 3.2) */
-  --brand: #71c9ce;
-  --brand-soft: #e3fdfd;
-  --brand-tint: #cbf1f5;
-  --brand-mid: #a6e3e9;
-  --brand-strong: #399fa5;
+  /* GENSUS Eco-Tech Brand Identity (#CED1C3 Canvas + #FAFBF8 Warm Cards + #F1F3EC Pill Rows + #191C21 Dark Sidebar) */
+  --brand: #b6cc9d;
+  --brand-soft: #ebf1e2;
+  --brand-tint: #f1f3ec;
+  --brand-mid: #cdd8bf;
+  --brand-strong: #2f4b26;
 
-  /* Surfaces & Text (DESIGN.md Section 3.2) */
-  --background: #f5fcfc;
-  --foreground: #243b3d;
-  --card: #ffffff;
-  --card-foreground: #243b3d;
+  /* Signature Eco-Tech Sage CTA Fill (#000000 on #B6CC9D = 12.11:1 AAA, on #A1B887 = 9.72:1 AAA) */
+  --cta: #b6cc9d;
+  --cta-foreground: #000000;
+  --cta-hover: #a1b887;
 
-  /* Primary interactive controls use deep cyan (#1f7a80) for WCAG AA >= 5.0:1 white text contrast */
-  --primary: #1f7a80;
+  /* Outer Sage-Stone Canvas (#CED1C3) with High-Contrast Dark Ink (#111827 = 11.43:1, #4B5563 = 4.87:1) */
+  --background: #ced1c3;
+  --foreground: #111827;
+
+  /* Warm Off-White Modular Cards (#FAFBF8) with Dark Ink (#111827 = 17.08:1 AAA, #4B5563 = 7.28:1 AAA) */
+  --card: #fafbf8;
+  --card-foreground: #111827;
+
+  /* Form Controls on Light Cards */
+  --field: #ffffff;
+  --field-foreground: #111827;
+
+  /* Deep Forest Accent for Links, Icons, Active Filters (#2F4B26 on #FAFBF8 = 9.38:1 AAA, #FFFFFF on #2F4B26 = 9.74:1 AAA) */
+  --primary: #2f4b26;
   --primary-foreground: #ffffff;
-  --secondary: #e8f6f7;
-  --secondary-foreground: #243b3d;
-  --muted: #eef7f7;
-  --muted-foreground: #586c6f;
-  --accent: #e3fdfd;
-  --accent-foreground: #1b656a;
+  --primary-hover: #a1b887;
+
+  /* Soft Sage Pill-Row & Nested Surface (#F1F3EC: #111827 = 15.86:1 AAA, #4B5563 = 6.76:1 AA+) */
+  --secondary: #f1f3ec;
+  --secondary-foreground: #111827;
+  --muted: #f1f3ec;
+  --muted-foreground: #4b5563;
+  --accent: #e5ecda;
+  --accent-foreground: #1f331c;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #dce9ea;
-  --input: #cfe1e3;
-  --ring: #399fa5;
-  --radius: 0.625rem;
+  --border: rgb(140 150 128 / 0.34);
+  --input: #cfd7c7;
+  --ring: #6b8758;
 
-  /* Semantic Status Colors (DESIGN.md Section 3.2 & 8 — WCAG AA >= 4.5:1) */
-  --status-positive-bg: #e7f6ee;
-  --status-positive-fg: #18794e;
-  --status-warning-bg: #fef4e2;
-  --status-warning-fg: #9a5707;
-  --status-info-bg: #eaf2fd;
-  --status-info-fg: #245ca6;
-  --status-danger-bg: #fdeceb;
-  --status-danger-fg: #b42318;
-  --status-neutral-bg: #edf4f4;
-  --status-neutral-fg: #4b5f62;
+  /* Pill-Row Table Surfaces */
+  --pill-row-tint: #f1f3ec;
+  --pill-row-hover: #e7ede0;
+  --pill-header-fg: #5c6458;
 
-  /* Transitions.dev Motion Token Scale (DESIGN.md Section 13: 120-200ms subtle transitions) */
+  /* Control & Card Radius Scale (14px inputs/nested, 24px mobile / 32px desktop cards, 31px buttons) */
+  --radius: 0.875rem;
+  --radius-card: 1.5rem;
+
+  /* Light-Surface Semantic Status Colors (measured WCAG AA/AAA 6.63:1 – 8.52:1) */
+  --status-positive-bg: #e7f3e6;
+  --status-positive-fg: #1f5129;
+  --status-warning-bg: #fdf3dc;
+  --status-warning-fg: #7a4a0b;
+  --status-info-bg: #e7f1fc;
+  --status-info-fg: #1d4e89;
+  --status-danger-bg: #fceaea;
+  --status-danger-fg: #9f2225;
+  --status-neutral-bg: #ecefe6;
+  --status-neutral-fg: #3e453b;
+
+  /* Motion Token Scale (140–240ms smooth easing) */
   --duration-quick: 140ms;
   --duration-fast: 180ms;
   --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -102,6 +135,12 @@
   --modal-scale: var(--scale-large);
   --modal-scale-close: var(--scale-large);
   --modal-ease: var(--ease-smooth-out);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --radius-card: 2rem;
+  }
 }
 
 @layer base {
@@ -116,6 +155,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+    color-scheme: light;
   }
 
   /* Clean mobile & cross-browser native date input alignment */
@@ -131,9 +171,200 @@
     text-align: left;
     min-height: 1.25rem;
   }
+
+  select option {
+    background-color: #fafbf8;
+    color: #111827;
+  }
 }
 
-/* Transitions.dev — Modal open / close (06-modal.md) */
+/*
+ * Isolated Dark Charcoal Surface (`#191C21`):
+ * Applied ONLY to the desktop sidebar, mobile navigation drawer, and mobile top bar.
+ * Measured contrasts: #F4F6F0 = 15.69:1 AAA, #AEB6A8 = 8.18:1 AAA, #B6CC9D = 9.85:1 AAA.
+ */
+[data-surface="dark"] {
+  --card: #191c21;
+  --card-foreground: #f4f6f0;
+  --foreground: #f4f6f0;
+  --muted: #242930;
+  --muted-foreground: #aeb6a8;
+  --secondary: #242930;
+  --secondary-foreground: #f4f6f0;
+  --accent: #262c27;
+  --accent-foreground: #b6cc9d;
+  --field: #242930;
+  --field-foreground: #f4f6f0;
+  --primary: #b6cc9d;
+  --primary-foreground: #000000;
+  --brand-soft: #262c27;
+  --brand-mid: #53604b;
+  --border: rgb(140 150 128 / 0.34);
+  background-color: var(--card);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+
+/* Subtle Eco-Tech Sage Ambient Shell Canvas */
+.eco-shell-canvas {
+  background-color: #ced1c3;
+  background-image:
+    radial-gradient(ellipse 70% 42% at 96% 0%, rgb(182 204 157 / 0.38), transparent 62%),
+    radial-gradient(ellipse 55% 38% at 8% 100%, rgb(140 150 128 / 0.2), transparent 64%);
+  background-attachment: fixed;
+}
+
+/* Warm Off-White Elevated Modular Cards & Gentle Interactive Lift */
+.eco-surface {
+  box-shadow:
+    0 18px 40px -28px rgb(25 28 33 / 0.22),
+    0 2px 6px -2px rgb(25 28 33 / 0.06);
+  transition:
+    transform 220ms var(--ease-smooth-out),
+    border-color 220ms var(--ease-smooth-out),
+    box-shadow 220ms var(--ease-smooth-out),
+    background-color 220ms var(--ease-smooth-out);
+}
+
+a.eco-surface:hover {
+  transform: translateY(-2px);
+  background-color: #ffffff;
+  border-color: #9cb582;
+  box-shadow:
+    0 22px 44px -26px rgb(25 28 33 / 0.28),
+    0 0 0 1px rgb(161 184 135 / 0.45);
+}
+
+.eco-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.eco-mono-label {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.eco-metric-value {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.eco-inner-tile {
+  border-radius: 18px;
+  border: 1px solid rgb(140 150 128 / 0.24);
+}
+
+/*
+ * Eco-Tech Pill-Row Table Pattern:
+ * Borderless muted column headers + capsule-shaped rows alternating #F1F3EC and #FAFBF8
+ * without harsh horizontal dividers (inspired by Eco-Tech Workshops Schedule).
+ */
+.eco-pill-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
+}
+
+.eco-pill-table thead th {
+  padding: 0.25rem 1rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--pill-header-fg);
+  text-align: start;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+}
+
+.eco-pill-table thead th:first-child {
+  padding-inline-start: 1.25rem;
+}
+
+.eco-pill-table thead th:last-child {
+  padding-inline-end: 1.25rem;
+}
+
+.eco-pill-table tbody td {
+  padding: 0.875rem 1rem;
+  vertical-align: middle;
+  border: 0;
+  transition: background-color 180ms var(--ease-smooth-out);
+}
+
+.eco-pill-table tbody td:first-child {
+  padding-inline-start: 1.25rem;
+  border-start-start-radius: 1.75rem;
+  border-end-start-radius: 1.75rem;
+}
+
+.eco-pill-table tbody td:last-child {
+  padding-inline-end: 1.25rem;
+  border-start-end-radius: 1.75rem;
+  border-end-end-radius: 1.75rem;
+}
+
+.eco-pill-table tbody tr:nth-child(odd) td {
+  background-color: var(--pill-row-tint);
+}
+
+.eco-pill-table tbody tr:nth-child(even) td {
+  background-color: var(--card);
+}
+
+.eco-pill-table tbody tr:hover td {
+  background-color: var(--pill-row-hover);
+}
+
+/* Pill-Row vertical list variant (for compact feeds like Dashboard Recent Activity & mobile cards) */
+.eco-pill-row {
+  border-radius: 1.375rem;
+  transition: background-color 180ms var(--ease-smooth-out);
+}
+
+.eco-pill-row:nth-child(odd) {
+  background-color: var(--pill-row-tint);
+}
+
+.eco-pill-row:nth-child(even) {
+  background-color: var(--card);
+}
+
+.eco-pill-row:hover {
+  background-color: var(--pill-row-hover);
+}
+
+/* Subtle Staggered Entrance Motion */
+@keyframes eco-panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eco-reveal {
+  animation: eco-panel-reveal 260ms var(--ease-smooth-out) both;
+}
+
+.eco-reveal-delay-1 {
+  animation-delay: 40ms;
+}
+
+.eco-reveal-delay-2 {
+  animation-delay: 80ms;
+}
+
+.eco-reveal-delay-3 {
+  animation-delay: 120ms;
+}
+
+/* Modal open / close transitions */
 .t-modal-backdrop {
   opacity: 0;
   transition: opacity var(--modal-open-dur) var(--modal-ease);
@@ -177,7 +408,36 @@
   .t-modal,
   .t-modal.is-closing,
   .t-modal-backdrop,
-  .t-modal-backdrop.is-closing {
+  .t-modal-backdrop.is-closing,
+  .eco-surface,
+  a.eco-surface:hover,
+  .eco-reveal {
+    animation: none;
     transition: none;
+    transform: none;
+  }
+}
+
+/* Print-safe crisp paper override for Daily Report, Monthly Recap, and Participant Profile */
+@media print {
+  :root,
+  body,
+  .eco-shell-canvas,
+  .bg-card,
+  [data-surface="dark"] {
+    --background: #ffffff;
+    --foreground: #111827;
+    --card: #ffffff;
+    --card-foreground: #111827;
+    --muted: #f3f4f6;
+    --muted-foreground: #4b5563;
+    --border: #d1d5db;
+    --primary: #2f4b26;
+    --pill-row-tint: #f8faf7;
+    --pill-row-hover: #f8faf7;
+    background: #ffffff;
+    color: #111827;
+    color-scheme: light;
+    box-shadow: none;
   }
 }
