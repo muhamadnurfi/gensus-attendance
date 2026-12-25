@@ -101,6 +101,11 @@ export function createBetterAuthInstance(
           defaultValue: "active",
           input: false,
         },
+        mustChangePassword: {
+          type: "boolean",
+          defaultValue: false,
+          input: false,
+        },
       },
     },
     session: {
@@ -304,7 +309,7 @@ export async function resolveAuthenticatedActor(
     return null;
   }
 
-  // Single indexed SQL INNER JOIN validates session expiry, revocation, role, and accountStatus live in PostgreSQL.
+  // Single indexed SQL INNER JOIN validates session expiry, revocation, role, accountStatus, and password reset status live in PostgreSQL.
   const [userRow] = await db
     .select({
       id: authUsers.id,
@@ -313,6 +318,7 @@ export async function resolveAuthenticatedActor(
       username: authUsers.username,
       role: authUsers.role,
       accountStatus: authUsers.accountStatus,
+      mustChangePassword: authUsers.mustChangePassword,
       banned: authUsers.banned,
     })
     .from(authSessions)
@@ -331,5 +337,6 @@ export async function resolveAuthenticatedActor(
     username: userRow.username ?? null,
     role: userRow.role,
     accountStatus: userRow.accountStatus,
+    mustChangePassword: userRow.mustChangePassword,
   };
 }

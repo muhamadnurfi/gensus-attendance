@@ -1,6 +1,6 @@
 import type { Database } from "@/lib/db";
 import type { RuntimeEnv } from "@/lib/env";
-import { UnauthorizedError } from "@/lib/errors";
+import { PasswordChangeRequiredError, UnauthorizedError } from "@/lib/errors";
 import {
   type CreateAuthOptions,
   createBetterAuthInstance,
@@ -8,10 +8,24 @@ import {
   SESSION_MAX_AGE_SECONDS,
 } from "./lib/better-auth";
 import { hashPasswordPbkdf2, PBKDF2_ITERATIONS, verifyPasswordPbkdf2 } from "./lib/password";
+import {
+  type ChangeOwnPasswordInput,
+  ChangeOwnPasswordInputSchema,
+  changeOwnPasswordRepo,
+} from "./lib/password-change";
 import { type AppPermission, type AuthenticatedActor, assertPermission } from "./permissions";
 
-export type { CreateAuthOptions };
-export { PBKDF2_ITERATIONS, SESSION_MAX_AGE_SECONDS };
+export type { ChangeOwnPasswordInput, CreateAuthOptions };
+export { ChangeOwnPasswordInputSchema, PBKDF2_ITERATIONS, SESSION_MAX_AGE_SECONDS };
+
+export interface RequireActorOptions extends CreateAuthOptions {
+  /**
+   * When false (default), any actor with `mustChangePassword === true` is rejected
+   * server-side with `PasswordChangeRequiredError` (HTTP 403).
+   * Only set true on endpoints required to complete the mandatory password reset flow.
+   */
+  allowPasswordResetPending?: boolean;
+}
 
 export async function hashPassword(password: string): Promise<string> {
   return hashPasswordPbkdf2(password);
@@ -43,11 +57,15 @@ export async function requireAuthenticatedActor(
   env: Pick<RuntimeEnv, "appEnv" | "betterAuthSecret" | "betterAuthUrl">,
   headers: Headers,
   requiredPermission?: AppPermission,
-  options?: CreateAuthOptions,
+  options?: RequireActorOptions,
 ): Promise<AuthenticatedActor> {
   const actor = await resolveAuthenticatedActor(db, env, headers, options);
   if (!actor) {
     throw new UnauthorizedError();
+  }
+
+  if (actor.mustChangePassword && !options?.allowPasswordResetPending) {
+    throw new PasswordChangeRequiredError();
   }
 
   if (requiredPermission) {
@@ -55,4 +73,12 @@ export async function requireAuthenticatedActor(
   }
 
   return actor;
+}
+
+export async function changeOwnPassword(
+  db: Database,
+  actor: AuthenticatedActor,
+  input: ChangeOwnPasswordInput,
+): Promise<AuthenticatedActor> {
+  return changeOwnPasswordRepo(db, actor, input);
 }

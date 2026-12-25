@@ -14,7 +14,7 @@ import { LoginShowcase } from "@/components/auth/login-showcase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { clearCachedClientActor } from "@/lib/auth/actor-cache";
+import { clearCachedClientActor, setCachedClientActor } from "@/lib/auth/actor-cache";
 import { getCurrentActorFn } from "@/lib/auth/session.functions";
 import { signIn } from "@/modules/auth-access/client";
 
@@ -22,7 +22,7 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async () => {
     const actor = await getCurrentActorFn();
     if (actor) {
-      throw redirect({ to: "/dashboard" });
+      throw redirect({ to: actor.mustChangePassword ? "/change-password" : "/dashboard" });
     }
   },
   component: LoginPage,
@@ -101,7 +101,11 @@ function LoginPage() {
       }
 
       clearCachedClientActor();
-      await navigate({ to: "/dashboard" });
+      const actor = await getCurrentActorFn();
+      if (actor) {
+        setCachedClientActor(actor);
+      }
+      await navigate({ to: actor?.mustChangePassword ? "/change-password" : "/dashboard" });
     } catch {
       setFormError("Tidak dapat terhubung ke server. Periksa koneksi Anda dan coba lagi.");
       setIsPending(false);
@@ -177,7 +181,7 @@ function LoginPage() {
                   autoComplete="username"
                   spellCheck={false}
                   autoCapitalize="none"
-                  placeholder="admin@gensus.local atau admin"
+                  placeholder="Masukkan email atau username Anda"
                   value={identifier}
                   onChange={(event) => {
                     setIdentifier(event.target.value);
@@ -259,13 +263,13 @@ function LoginPage() {
               className="mt-2 h-11 w-full"
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              <span>Masuk</span>
+              <span>Login</span>
               {!isPending ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
             </Button>
           </form>
 
           <div className="mt-6 rounded-2xl border border-border bg-secondary px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-            Peserta pengajian tidak memerlukan akun login. Hubungi Admin jika Anda membutuhkan akses
+            Peserta GENSUS tidak memerlukan akun login. Hubungi Admin jika Anda membutuhkan akses
             Panitia.
           </div>
         </div>
@@ -280,7 +284,7 @@ function LoginPage() {
         </footer>
       </section>
 
-      {/* Right Section — Next-Gen Attendance Visual Branding Showcase */}
+      {/* Right Section — GENSUS Attendance Visual Branding Showcase */}
       <div className="hidden lg:col-span-7 lg:block">
         <LoginShowcase />
       </div>

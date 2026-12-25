@@ -8,6 +8,7 @@ export interface AuthenticatedActor {
   username: string | null;
   role: UserRole;
   accountStatus: AccountStatus;
+  mustChangePassword: boolean;
 }
 
 export type AppPermission =

@@ -29,6 +29,7 @@ function mapCommittee(row: AuthUserRow): CommitteeRecord {
     username: row.username ?? null,
     role: row.role,
     accountStatus: row.accountStatus,
+    mustChangePassword: row.mustChangePassword,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -351,10 +352,13 @@ export async function resetCommitteePasswordRepo(
       .where(and(eq(authAccounts.userId, id), eq(authAccounts.providerId, "credential")))
       .limit(1);
 
+    const shouldRequirePasswordChange = existing.role === "panitia" || existing.id !== actor.id;
+    const now = new Date();
+
     if (existingAccount) {
       await tx
         .update(authAccounts)
-        .set({ password: nextHash, updatedAt: new Date() })
+        .set({ password: nextHash, updatedAt: now })
         .where(eq(authAccounts.id, existingAccount.id));
     } else {
       await tx.insert(authAccounts).values({
@@ -366,7 +370,15 @@ export async function resetCommitteePasswordRepo(
       });
     }
 
-    // Invalidate existing sessions so the user must authenticate with the new password.
+    await tx
+      .update(authUsers)
+      .set({
+        mustChangePassword: shouldRequirePasswordChange,
+        updatedAt: now,
+      })
+      .where(eq(authUsers.id, id));
+
+    // Invalidate existing sessions so the user must authenticate with the temporary password.
     await tx.delete(authSessions).where(eq(authSessions.userId, id));
 
     await recordAuditLog(tx, {
@@ -377,8 +389,11 @@ export async function resetCommitteePasswordRepo(
       targetType: "committee",
       targetId: existing.id,
       summary: `Mereset password akun ${existing.name} (${existing.email})`,
-      beforeValue: null,
-      afterValue: { passwordReset: true },
+      beforeValue: { mustChangePassword: existing.mustChangePassword },
+      afterValue: {
+        passwordReset: true,
+        mustChangePassword: shouldRequirePasswordChange,
+      },
     });
 
     return { id: existing.id };

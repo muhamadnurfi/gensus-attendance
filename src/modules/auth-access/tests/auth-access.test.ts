@@ -1,11 +1,18 @@
 import { desc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { auditLogs, authSessions, authUsers } from "@/lib/db/schema";
+import { auditLogs, authAccounts, authSessions, authUsers } from "@/lib/db/schema";
 import { DEV_SEED_CREDENTIALS, DEV_SEED_IDS, seedDevelopmentData } from "@/lib/db/seed";
 import { createTestDb, type TestDatabaseConnection } from "@/lib/db/test-db";
-import { ForbiddenError, UnauthorizedError } from "@/lib/errors";
+import {
+  ForbiddenError,
+  PasswordChangeRequiredError,
+  UnauthorizedError,
+  ValidationError,
+} from "@/lib/errors";
+import { resetCommitteePassword } from "@/modules/committees/server";
 import { canManageClosingRollCall, canMutateAttendance, hasPermission } from "../permissions";
 import {
+  changeOwnPassword,
   createAuth,
   getAuthenticatedActor,
   hashPassword,
@@ -259,5 +266,185 @@ describe("auth-access Better Auth integration, account status, and audit trail",
     );
 
     expect(signUpRes.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("enforces mandatory password reset end-to-end after Admin resets a Panitia password", async () => {
+    const auth = createAuth(conn.db, TEST_ENV, { includeTanStackCookies: false });
+    const tempPassword = "TempReset#2026";
+    const finalPassword = "PanitiaBaru#2026";
+
+    // 1. Existing Panitia logs in normally before reset -> mustChangePassword is false
+    const preResetLogin = await auth.api.signInEmail({
+      body: { email: "panitia1@gensus.local", password: "Panitia1234!" },
+      asResponse: true,
+    });
+    expect(preResetLogin.status).toBe(200);
+    const oldHeaders = new Headers({ cookie: preResetLogin.headers.get("set-cookie") ?? "" });
+    const preActor = await requireAuthenticatedActor(conn.db, TEST_ENV, oldHeaders, undefined, {
+      includeTanStackCookies: false,
+    });
+    expect(preActor.mustChangePassword).toBe(false);
+
+    // 2. Admin resets Panitia password -> old session revoked, mustChangePassword set true, no plaintext logged
+    const adminLogin = await auth.api.signInUsername({
+      body: {
+        username: DEV_SEED_CREDENTIALS.admin.username,
+        password: DEV_SEED_CREDENTIALS.admin.password,
+      },
+      asResponse: true,
+    });
+    const adminHeaders = new Headers({ cookie: adminLogin.headers.get("set-cookie") ?? "" });
+    const adminActor = await requireAuthenticatedActor(
+      conn.db,
+      TEST_ENV,
+      adminHeaders,
+      "committee:manage",
+      { includeTanStackCookies: false },
+    );
+
+    await resetCommitteePassword(
+      conn.db,
+      adminActor,
+      DEV_SEED_IDS.panitiaActiveUserId,
+      tempPassword,
+    );
+
+    // Old Panitia session must be immediately invalidated
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, oldHeaders, undefined, {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(UnauthorizedError);
+
+    // Audit log must never store temporary password in plaintext
+    const resetLogs = await conn.db.select().from(auditLogs).orderBy(desc(auditLogs.timestamp));
+    expect(JSON.stringify(resetLogs)).not.toContain(tempPassword);
+
+    // 3. Panitia logs in with temporary password
+    const tempLogin = await auth.api.signInEmail({
+      body: { email: "panitia1@gensus.local", password: tempPassword },
+      asResponse: true,
+    });
+    expect(tempLogin.status).toBe(200);
+    const tempHeaders = new Headers({ cookie: tempLogin.headers.get("set-cookie") ?? "" });
+
+    const pendingActor = await getAuthenticatedActor(conn.db, TEST_ENV, tempHeaders, {
+      includeTanStackCookies: false,
+    });
+    expect(pendingActor?.mustChangePassword).toBe(true);
+
+    // 4. Server-side enforcement blocks all regular app endpoints while mustChangePassword === true
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, tempHeaders, undefined, {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(PasswordChangeRequiredError);
+
+    await expect(
+      requireAuthenticatedActor(conn.db, TEST_ENV, tempHeaders, "session:read", {
+        includeTanStackCookies: false,
+      }),
+    ).rejects.toThrow(PasswordChangeRequiredError);
+
+    // 5. Client cannot manipulate mustChangePassword via Better Auth update-user endpoint
+    await auth.handler(
+      new Request("http://localhost:3000/api/auth/update-user", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: tempHeaders.get("cookie") ?? "",
+        },
+        body: JSON.stringify({ mustChangePassword: false }),
+      }),
+    );
+    const afterTamperAttempt = await getAuthenticatedActor(conn.db, TEST_ENV, tempHeaders, {
+      includeTanStackCookies: false,
+    });
+    expect(afterTamperAttempt?.mustChangePassword).toBe(true);
+
+    // 6. Password-change endpoint IS allowed with allowPasswordResetPending: true
+    const allowedPendingActor = await requireAuthenticatedActor(
+      conn.db,
+      TEST_ENV,
+      tempHeaders,
+      undefined,
+      { includeTanStackCookies: false, allowPasswordResetPending: true },
+    );
+
+    // Rejects wrong current password, mismatched confirmation, short password, and reusing temp password
+    await expect(
+      changeOwnPassword(conn.db, allowedPendingActor, {
+        currentPassword: "WrongTempPassword!",
+        newPassword: finalPassword,
+        confirmPassword: finalPassword,
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    await expect(
+      changeOwnPassword(conn.db, allowedPendingActor, {
+        currentPassword: tempPassword,
+        newPassword: tempPassword,
+        confirmPassword: tempPassword,
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    await expect(
+      changeOwnPassword(conn.db, allowedPendingActor, {
+        currentPassword: tempPassword,
+        newPassword: "short",
+        confirmPassword: "short",
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    await expect(
+      changeOwnPassword(conn.db, allowedPendingActor, {
+        currentPassword: tempPassword,
+        newPassword: finalPassword,
+        confirmPassword: "DifferentPassword#1",
+      }),
+    ).rejects.toThrow(ValidationError);
+
+    // 7. Valid password change clears mustChangePassword, keeps current session valid, and stores PBKDF2 hash
+    const updatedActor = await changeOwnPassword(conn.db, allowedPendingActor, {
+      currentPassword: tempPassword,
+      newPassword: finalPassword,
+      confirmPassword: finalPassword,
+    });
+    expect(updatedActor.mustChangePassword).toBe(false);
+
+    // Stored hash must verify new password and reject temp password (never plaintext)
+    const [credAccount] = await conn.db
+      .select()
+      .from(authAccounts)
+      .where(eq(authAccounts.userId, DEV_SEED_IDS.panitiaActiveUserId))
+      .limit(1);
+    expect(credAccount?.password).toBeTruthy();
+    expect(credAccount?.password).not.toBe(finalPassword);
+    await expect(verifyPassword(finalPassword, credAccount?.password ?? "")).resolves.toBe(true);
+    await expect(verifyPassword(tempPassword, credAccount?.password ?? "")).resolves.toBe(false);
+
+    // Active session now passes regular server-side authorization without re-login
+    const unlockedActor = await requireAuthenticatedActor(
+      conn.db,
+      TEST_ENV,
+      tempHeaders,
+      "session:read",
+      { includeTanStackCookies: false },
+    );
+    expect(unlockedActor.mustChangePassword).toBe(false);
+
+    // Audit log must never contain finalPassword in plaintext
+    const allLogs = await conn.db.select().from(auditLogs);
+    expect(JSON.stringify(allLogs)).not.toContain(finalPassword);
+
+    // Sign out still works cleanly
+    const signOutRes = await auth.api.signOut({
+      headers: tempHeaders,
+      asResponse: true,
+    });
+    expect(signOutRes.status).toBe(200);
+    await expect(
+      getAuthenticatedActor(conn.db, TEST_ENV, tempHeaders, { includeTanStackCookies: false }),
+    ).resolves.toBeNull();
   });
 });

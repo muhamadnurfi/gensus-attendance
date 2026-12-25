@@ -16,6 +16,7 @@ const ADMIN: AuthenticatedActor = {
   username: "admin",
   role: "admin",
   accountStatus: "active",
+  mustChangePassword: false,
 };
 
 const TEST_ENV = {

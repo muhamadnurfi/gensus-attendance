@@ -4,7 +4,10 @@ import { getCurrentActorFn } from "@/lib/auth/session.functions";
 export const Route = createFileRoute("/")({
   beforeLoad: async () => {
     const actor = await getCurrentActorFn();
-    throw redirect({ to: actor ? "/dashboard" : "/login" });
+    if (!actor) {
+      throw redirect({ to: "/login" });
+    }
+    throw redirect({ to: actor.mustChangePassword ? "/change-password" : "/dashboard" });
   },
   component: () => null,
 });

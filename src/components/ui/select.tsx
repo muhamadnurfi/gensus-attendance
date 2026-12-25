@@ -92,7 +92,7 @@ function SelectContent({
   children,
   position = "popper",
   sideOffset = 6,
-  collisionPadding = 12,
+  collisionPadding = { top: 72, right: 12, bottom: 12, left: 12 },
   ...props
 }: ComponentProps<typeof SelectPrimitive.Content>) {
   return (

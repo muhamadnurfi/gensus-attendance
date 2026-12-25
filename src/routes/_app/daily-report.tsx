@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Calendar,
+  CalendarDays,
   Check,
   ChevronDown,
   Download,
@@ -292,50 +293,108 @@ function DailyReportPage() {
       />
 
       {/* Filters */}
-      <section className="eco-surface rounded-xl border border-border bg-card p-4 sm:p-5 print:hidden">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-date" className="text-xs text-muted-foreground">
+      <section className="eco-surface space-y-3.5 rounded-xl border border-border bg-card p-4 sm:p-5 print:hidden">
+        {/* Primary Report Scope: Tanggal + Session */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div className="min-w-0 space-y-1.5 sm:col-span-4 lg:col-span-3">
+            <Label htmlFor="daily-date" className="block text-xs font-medium text-muted-foreground">
               Tanggal
             </Label>
             <Input
               id="daily-date"
               type="date"
               value={selectedDate}
+              disabled={isLoading}
               onChange={(event) => void loadDateOrSession(event.target.value, "")}
               className="w-full min-w-0"
             />
           </div>
 
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-session" className="text-xs text-muted-foreground">
-              Sesi ({baseReport.sessionsOnDate.length})
-            </Label>
+          <div className="min-w-0 space-y-1.5 sm:col-span-8 lg:col-span-9">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="daily-session" className="text-xs font-medium text-muted-foreground">
+                Session
+              </Label>
+              <span
+                className={
+                  baseReport.sessionsOnDate.length > 0 && !isLoading
+                    ? "eco-mono-label inline-flex items-center rounded-full border border-brand-mid/70 bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-primary tabular-nums"
+                    : "eco-mono-label inline-flex items-center rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground tabular-nums"
+                }
+              >
+                {isLoading
+                  ? "Memuat…"
+                  : baseReport.sessionsOnDate.length === 0
+                    ? "Tidak ada sesi"
+                    : `${baseReport.sessionsOnDate.length} sesi`}
+              </span>
+            </div>
             <Select
               value={selectedSessionId || undefined}
-              disabled={baseReport.sessionsOnDate.length === 0}
+              disabled={isLoading || baseReport.sessionsOnDate.length === 0}
               onValueChange={(value) => void loadDateOrSession(selectedDate, value)}
             >
-              <SelectTrigger id="daily-session">
-                <SelectValue placeholder="Tidak ada sesi" />
+              <SelectTrigger
+                id="daily-session"
+                aria-busy={isLoading ? "true" : undefined}
+                className="w-full min-w-0"
+              >
+                <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                  {isLoading ? (
+                    <Loader2
+                      className="size-4 shrink-0 animate-spin text-primary"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <CalendarDays
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1 truncate">
+                    <SelectValue
+                      placeholder={
+                        isLoading ? "Memuat daftar sesi…" : "Tidak ada sesi pada tanggal ini"
+                      }
+                    />
+                  </span>
+                </span>
               </SelectTrigger>
               <SelectContent>
-                {baseReport.sessionsOnDate.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.sessionName}
-                  </SelectItem>
-                ))}
+                {baseReport.sessionsOnDate.map((s) => {
+                  const hasTimeRange = Boolean(s.startTime && s.endTime);
+                  const timeLabel = hasTimeRange
+                    ? formatSessionTimeRange(s.startTime, s.endTime, { includeZone: false })
+                    : null;
+                  return (
+                    <SelectItem key={s.id} value={s.id} className="py-2.5">
+                      <span className="inline-flex max-w-full items-baseline gap-2">
+                        <span className="truncate font-medium text-foreground">
+                          {s.sessionName}
+                        </span>
+                        {timeLabel ? (
+                          <span className="eco-mono-label shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                            {timeLabel}
+                          </span>
+                        ) : null}
+                      </span>
+                    </SelectItem>
+                  );
+                })}
               </SelectContent>
             </Select>
           </div>
+        </div>
 
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-search" className="text-xs text-muted-foreground">
+        {/* Secondary Participant Filters */}
+        <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="daily-search" className="text-xs font-medium text-muted-foreground">
               Participant
             </Label>
             <div className="relative">
               <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden="true"
               />
               <Input
@@ -343,13 +402,13 @@ function DailyReportPage() {
                 placeholder="ID atau nama…"
                 value={participantSearch}
                 onChange={(event) => setParticipantSearch(event.target.value)}
-                className="pl-9"
+                className="pl-10"
               />
             </div>
           </div>
 
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-group" className="text-xs text-muted-foreground">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="daily-group" className="text-xs font-medium text-muted-foreground">
               Kelompok
             </Label>
             <Select
@@ -370,8 +429,8 @@ function DailyReportPage() {
             </Select>
           </div>
 
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-village" className="text-xs text-muted-foreground">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="daily-village" className="text-xs font-medium text-muted-foreground">
               Desa
             </Label>
             <Select
@@ -392,8 +451,8 @@ function DailyReportPage() {
             </Select>
           </div>
 
-          <div className="min-w-0 space-y-1">
-            <Label htmlFor="daily-status" className="text-xs text-muted-foreground">
+          <div className="min-w-0 space-y-1.5">
+            <Label htmlFor="daily-status" className="text-xs font-medium text-muted-foreground">
               Status Kehadiran
             </Label>
             <Select
@@ -418,7 +477,7 @@ function DailyReportPage() {
 
         {/* Quick-jump dates for available sessions */}
         {recentAvailableDates.length > 0 ? (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3">
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-3">
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Tanggal sesi terbaru:</span>
@@ -477,7 +536,7 @@ function DailyReportPage() {
               <SessionStatusBadge status={report.selectedSession.status} />
             </div>
             <p className="eco-mono-label text-xs text-muted-foreground tabular-nums">
-              {report.dateLabel} ({formatDateDdMmYyyy(report.date)}) ·{" "}
+              {report.dateLabel} ·{" "}
               {formatSessionTimeRange(
                 report.selectedSession.startTime,
                 report.selectedSession.endTime,

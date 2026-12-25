@@ -1,6 +1,7 @@
 export type AppErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "PASSWORD_CHANGE_REQUIRED"
   | "VALIDATION_ERROR"
   | "NOT_FOUND"
   | "DUPLICATE_RECORD"
@@ -33,6 +34,15 @@ export class ForbiddenError extends AppError {
   constructor(message = "Anda tidak memiliki izin untuk melakukan tindakan ini.") {
     super("FORBIDDEN", message, 403);
     this.name = "ForbiddenError";
+  }
+}
+
+export class PasswordChangeRequiredError extends AppError {
+  constructor(
+    message = "Anda wajib mengganti password sementara terlebih dahulu sebelum mengakses aplikasi.",
+  ) {
+    super("PASSWORD_CHANGE_REQUIRED", message, 403);
+    this.name = "PasswordChangeRequiredError";
   }
 }
 

@@ -63,7 +63,12 @@ export function resolveBreadcrumbSegments(
 ): BreadcrumbSegment[] {
   const pathname = normalizePath(rawPathname);
 
-  if (pathname === "/login" || pathname === "/" || pathname.startsWith("/api/")) {
+  if (
+    pathname === "/login" ||
+    pathname === "/change-password" ||
+    pathname === "/" ||
+    pathname.startsWith("/api/")
+  ) {
     return [];
   }
 

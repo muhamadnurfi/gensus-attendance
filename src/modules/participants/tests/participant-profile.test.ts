@@ -31,6 +31,7 @@ const ADMIN: AuthenticatedActor = {
   username: "admin",
   role: "admin",
   accountStatus: "active",
+  mustChangePassword: false,
 };
 
 const PANITIA: AuthenticatedActor = {
@@ -40,6 +41,7 @@ const PANITIA: AuthenticatedActor = {
   username: "panitia1",
   role: "panitia",
   accountStatus: "active",
+  mustChangePassword: false,
 };
 
 describe("Stage 11 — Participant Profile & Attendance History", () => {

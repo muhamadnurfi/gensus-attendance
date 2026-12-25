@@ -65,6 +65,7 @@ export interface CommitteeRecord {
   username: string | null;
   role: UserRole;
   accountStatus: AccountStatus;
+  mustChangePassword: boolean;
   createdAt: string;
   updatedAt: string;
 }

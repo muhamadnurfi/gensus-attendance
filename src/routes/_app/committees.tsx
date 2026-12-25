@@ -222,7 +222,7 @@ function CommitteesPage() {
       setNewPassword("");
       setFeedback({
         tone: "success",
-        message: `Password untuk ${resetTarget.fullName} telah direset dan sesi lama dicabut.`,
+        message: `Password sementara untuk ${resetTarget.fullName} telah ditetapkan. Sesi lama dicabut dan pengguna wajib mengganti password saat login berikutnya.`,
       });
     } finally {
       setIsResetting(false);
@@ -515,7 +515,7 @@ function CommitteesPage() {
         title="Reset Password"
         description={
           resetTarget
-            ? `Atur password baru untuk ${resetTarget.fullName}. Semua sesi aktif akun ini akan dicabut.`
+            ? `Atur password sementara untuk ${resetTarget.fullName}. Semua sesi aktif akan dicabut dan pengguna wajib mengganti password saat login berikutnya.`
             : undefined
         }
       >

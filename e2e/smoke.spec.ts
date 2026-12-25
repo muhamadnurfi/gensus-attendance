@@ -9,6 +9,9 @@ test("redirects unauthenticated visitors to login and exposes health endpoint", 
   await expect(page.getByRole("heading", { name: "Masuk ke GENSUS" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveCount(0);
 
+  await page.goto("/change-password");
+  await expect(page).toHaveURL(/\/login$/);
+
   const healthResponse = await request.get("/api/health");
   expect(healthResponse.ok()).toBe(true);
   expect(healthResponse.headers()["x-content-type-options"]).toBe("nosniff");

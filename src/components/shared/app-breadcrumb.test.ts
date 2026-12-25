@@ -4,6 +4,7 @@ import { resolveBreadcrumbSegments } from "./app-breadcrumb";
 describe("resolveBreadcrumbSegments", () => {
   it("returns empty array for auth and non-app routes", () => {
     expect(resolveBreadcrumbSegments("/login")).toEqual([]);
+    expect(resolveBreadcrumbSegments("/change-password")).toEqual([]);
     expect(resolveBreadcrumbSegments("/")).toEqual([]);
     expect(resolveBreadcrumbSegments("/api/health")).toEqual([]);
   });

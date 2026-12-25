@@ -52,6 +52,9 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
     const cached = getCachedClientActor();
     if (cached) {
+      if (cached.mustChangePassword) {
+        throw redirect({ to: "/change-password" });
+      }
       return { actor: cached };
     }
     const actor = await getCurrentActorFn();
@@ -60,6 +63,9 @@ export const Route = createFileRoute("/_app")({
       throw redirect({ to: "/login" });
     }
     setCachedClientActor(actor);
+    if (actor.mustChangePassword) {
+      throw redirect({ to: "/change-password" });
+    }
     return { actor };
   },
   component: AuthenticatedAppLayout,
@@ -517,13 +523,13 @@ function AuthenticatedAppLayout() {
       {/* Main Content Shell */}
       <div
         className={cn(
-          "flex min-w-0 w-full max-w-full flex-1 flex-col transition-[padding-left] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none print:pl-0",
+          "flex min-w-0 w-full max-w-full flex-1 flex-col pt-16 transition-[padding-left] duration-[250ms] ease-[var(--ease-smooth-out)] motion-reduce:transition-none lg:pt-0 print:pt-0 print:pl-0",
           sidebarCollapsed ? "lg:pl-[4.5rem]" : "lg:pl-64",
         )}
       >
         <header
           data-surface="dark"
-          className="sticky top-0 z-20 flex h-16 w-full max-w-full items-center justify-between gap-3 border-b border-border bg-card px-4 lg:hidden print:hidden"
+          className="fixed inset-x-0 top-0 z-30 flex h-16 w-full max-w-full items-center justify-between gap-3 border-b border-border bg-card px-4 lg:hidden print:hidden"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <button

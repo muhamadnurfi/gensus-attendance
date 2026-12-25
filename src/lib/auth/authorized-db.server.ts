@@ -35,12 +35,19 @@ export async function getCurrentActorFromRequest(): Promise<AuthenticatedActor |
 export async function runWithAuthorizedDb<T>(
   requiredPermission: AppPermission | undefined,
   callback: (ctx: { db: Database; actor: AuthenticatedActor }) => Promise<T>,
+  options?: { allowPasswordResetPending?: boolean },
 ): Promise<T> {
   const env = await getServerRuntimeEnv();
   const headers = toWebHeaders(getRequestHeaders());
   const conn = createDb(env);
   try {
-    const actor = await requireAuthenticatedActor(conn.db, env, headers, requiredPermission);
+    const actor = await requireAuthenticatedActor(
+      conn.db,
+      env,
+      headers,
+      requiredPermission,
+      options,
+    );
     return await callback({ db: conn.db, actor });
   } finally {
     await conn.close();

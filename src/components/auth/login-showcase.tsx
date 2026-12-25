@@ -59,7 +59,7 @@ export function LoginShowcase() {
       <div className="relative z-10 flex items-center justify-between gap-4">
         <div className="eco-mono-label inline-flex items-center gap-2 rounded-full border border-border bg-secondary/80 px-3.5 py-1.5 text-xs font-medium text-foreground backdrop-blur-md">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
-          <span>Next-Gen Attendance Platform</span>
+          <span>GENSUS Attendance Platform</span>
         </div>
         <div className="eco-mono-label inline-flex items-center gap-1.5 rounded-full border border-brand/35 bg-brand-soft/80 px-3 py-1 text-[11px] font-medium text-primary backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full bg-brand motion-safe:animate-pulse" />
@@ -95,7 +95,7 @@ export function LoginShowcase() {
               <div>
                 <p className="eco-display text-base text-[#111827]">Live Session Overview</p>
                 <p className="eco-mono-label text-[11px] text-[#4B5563]">
-                  Pengajian Rutin · 19:00–21:00 WIB
+                  Pengajian GENSUS · 13:00–21:30 WIB
                 </p>
               </div>
             </div>

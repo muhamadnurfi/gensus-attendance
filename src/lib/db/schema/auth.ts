@@ -17,6 +17,7 @@ export const authUsers = pgTable(
     displayUsername: text("display_username"),
     role: userRoleEnum("role").notNull().default("panitia"),
     accountStatus: accountStatusEnum("account_status").notNull().default("active"),
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     banned: boolean("banned").notNull().default(false),
     banReason: text("ban_reason"),
     banExpires: timestamp("ban_expires", { withTimezone: true }),
