@@ -23,6 +23,7 @@ export type BreadcrumbRouteTarget =
   | "/history"
   | "/daily-report"
   | "/recap"
+  | "/analytics"
   | "/participants"
   | "/committees"
   | "/audit-logs";
@@ -41,6 +42,7 @@ const STATIC_ROUTE_LABELS: Record<string, string> = {
   "/history": "Session History",
   "/daily-report": "Daily Report",
   "/recap": "Monthly Recap",
+  "/analytics": "Analytics",
   "/participants": "Participants",
   "/committees": "Committee",
   "/audit-logs": "Audit Log",

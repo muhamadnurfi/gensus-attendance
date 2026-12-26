@@ -23,7 +23,7 @@ export default defineConfig({
     {
       name: "mobile-chromium",
       use: { ...devices["Pixel 7"] },
-      testMatch: /smoke|auth-rbac/,
+      testMatch: /smoke|auth-rbac|analytics/,
     },
   ],
   webServer: process.env.E2E_BASE_URL

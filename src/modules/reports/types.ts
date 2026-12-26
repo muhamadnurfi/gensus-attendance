@@ -240,3 +240,149 @@ export interface DailyReportResult {
     villages: string[];
   };
 }
+
+/* --- Stage 13: Attendance Analytics --- */
+
+export type AnalyticsDatePreset =
+  "all" | "this_month" | "last_3_months" | "last_6_months" | "this_year" | "custom";
+
+export interface AnalyticsFilters {
+  /** Inclusive ISO start date (YYYY-MM-DD, Asia/Jakarta). */
+  dateFrom?: string;
+  /** Inclusive ISO end date (YYYY-MM-DD, Asia/Jakarta). */
+  dateTo?: string;
+  /** Optional Village / Desa filter (supports "__unclassified__" for blank historical values). */
+  village?: string;
+  /** Optional participant batch filter (integer >= 1). */
+  batch?: number;
+  /** Optional participant status scope ("active" or "inactive"; omit for all enrolled historical participants). */
+  participantStatus?: ParticipantStatus;
+}
+
+export interface AnalyticsSummary {
+  completedSessions: number;
+  uniqueParticipants: number;
+  totalRecords: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  attendanceRate: number | null;
+  /** Closing Roll Call breakdown — strictly separate from Attendance Status (applies only to Present). */
+  closingRollCall: {
+    stayedUntilEnd: number;
+    leftEarly: number;
+    unconfirmed: number;
+  };
+}
+
+export interface AnalyticsMonthlyTrendPoint {
+  monthKey: string; // YYYY-MM
+  label: string; // e.g. "Agu 2026"
+  fullLabel: string; // e.g. "Agustus 2026"
+  completedSessions: number;
+  totalRecords: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  attendanceRate: number | null;
+}
+
+export type AnalyticsComparisonMode =
+  "previous_period" | "latest_vs_previous_month" | "unavailable";
+
+export interface AnalyticsPeriodSnapshot {
+  dateFrom: string;
+  dateTo: string;
+  label: string;
+  completedSessions: number;
+  totalRecords: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  attendanceRate: number | null;
+}
+
+export interface AnalyticsPeriodComparison {
+  mode: AnalyticsComparisonMode;
+  description: string;
+  current: AnalyticsPeriodSnapshot | null;
+  previous: AnalyticsPeriodSnapshot | null;
+  /** Percentage-point delta (currentRate - previousRate), rounded to 1 decimal; null when either side is N/A. */
+  deltaPoints: number | null;
+  direction: "up" | "down" | "flat" | "na";
+}
+
+export interface AnalyticsVillageStat {
+  /** Normalized Village / Desa label ("Tidak Terklasifikasi" for blank/null historical values). */
+  village: string;
+  /** Filter value compatible with `AnalyticsFilters.village` (`__unclassified__` when unclassified). */
+  filterValue: string;
+  isUnclassified: boolean;
+  uniqueParticipants: number;
+  totalRecords: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  attendanceRate: number | null;
+  closingRollCall: {
+    stayedUntilEnd: number;
+    leftEarly: number;
+    unconfirmed: number;
+  };
+}
+
+export interface AnalyticsParticipantStat {
+  participantUuid: string;
+  participantId: string;
+  fullName: string;
+  /** Normalized Village / Desa label ("Tidak Terklasifikasi" for blank/null historical values). */
+  village: string;
+  batch: number;
+  participantStatus: ParticipantStatus;
+  totalSessions: number;
+  present: number;
+  excused: number;
+  sick: number;
+  absent: number;
+  attendanceRate: number | null;
+  closingRollCall: {
+    stayedUntilEnd: number;
+    leftEarly: number;
+    unconfirmed: number;
+  };
+}
+
+export interface AnalyticsResult {
+  appliedRange: {
+    dateFrom: string | null;
+    dateTo: string | null;
+    label: string;
+  };
+  appliedFilters: {
+    village: string | null;
+    batch: number | null;
+    participantStatus: ParticipantStatus | null;
+  };
+  availableDateBounds: {
+    earliest: string | null;
+    latest: string | null;
+  };
+  summary: AnalyticsSummary;
+  periodComparison: AnalyticsPeriodComparison;
+  monthlyTrends: AnalyticsMonthlyTrendPoint[];
+  villageStats: AnalyticsVillageStat[];
+  participantStats: {
+    topPerformers: AnalyticsParticipantStat[];
+    needsAttention: AnalyticsParticipantStat[];
+    all: AnalyticsParticipantStat[];
+  };
+  filterOptions: {
+    villages: string[];
+    batches: number[];
+    hasUnclassifiedVillage: boolean;
+  };
+}

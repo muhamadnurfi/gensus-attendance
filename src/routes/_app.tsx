@@ -20,6 +20,7 @@ import {
   PanelLeftOpen,
   ScrollText,
   ShieldCheck,
+  TrendingUp,
   UserCheck,
   UserCog,
   Users,
@@ -111,6 +112,7 @@ function AuthenticatedAppLayout() {
       | "/history"
       | "/daily-report"
       | "/recap"
+      | "/analytics"
       | "/participants"
       | "/participants/profile"
       | "/committees"
@@ -161,6 +163,12 @@ function AuthenticatedAppLayout() {
             to: "/recap",
             label: "Monthly Recap",
             icon: BarChart3,
+            visible: true,
+          },
+          {
+            to: "/analytics",
+            label: "Analytics",
+            icon: TrendingUp,
             visible: true,
           },
         ],

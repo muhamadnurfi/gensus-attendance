@@ -6,7 +6,11 @@ import { listAuditLogs } from "@/modules/audit/server";
 import type { AuthenticatedActor } from "@/modules/auth-access/permissions";
 import { createAuth, getAuthenticatedActor } from "@/modules/auth-access/server";
 import { getParticipantProfilePageData, listParticipants } from "@/modules/participants/server";
-import { getAdminDashboard, getMonthlyRecap } from "@/modules/reports/server";
+import {
+  getAdminDashboard,
+  getAttendanceAnalytics,
+  getMonthlyRecap,
+} from "@/modules/reports/server";
 import { getSessionDetail } from "@/modules/sessions/server";
 
 const ADMIN: AuthenticatedActor = {
@@ -105,6 +109,21 @@ describe("Performance baseline & query budget regression guard", () => {
     await getParticipantProfilePageData(conn.db, ADMIN, DEV_SEED_IDS.participants.p1);
     const participantProfileQueries = queryCount;
 
+    // 9. Attendance Analytics query count (all-time + filtered with period comparison, village & participant stats)
+    queryCount = 0;
+    await getAttendanceAnalytics(conn.db, ADMIN);
+    const analyticsQueries = queryCount;
+
+    queryCount = 0;
+    await getAttendanceAnalytics(conn.db, ADMIN, {
+      dateFrom: "2026-12-01",
+      dateTo: "2026-12-31",
+      village: "Desa Utara",
+      batch: 1,
+      participantStatus: "active",
+    });
+    const analyticsFilteredQueries = queryCount;
+
     // Regression budgets: fail if hot paths re-introduce N+1 or duplicate SQL round trips.
     expect(authQueries).toBeLessThanOrEqual(1);
     expect(dashboardQueries).toBeLessThanOrEqual(6);
@@ -115,5 +134,7 @@ describe("Performance baseline & query budget regression guard", () => {
     expect(recapQueries).toBeLessThanOrEqual(4);
     expect(auditQueries).toBeLessThanOrEqual(2);
     expect(participantProfileQueries).toBeLessThanOrEqual(3);
+    expect(analyticsQueries).toBeLessThanOrEqual(4);
+    expect(analyticsFilteredQueries).toBeLessThanOrEqual(4);
   });
 });

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppAnalyticsRouteImport } from './routes/_app/analytics'
 import { Route as AppAuditLogsRouteImport } from './routes/_app/audit-logs'
 import { Route as AppCommitteesRouteImport } from './routes/_app/committees'
 import { Route as AppDailyReportRouteImport } from './routes/_app/daily-report'
@@ -45,6 +46,11 @@ const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAuditLogsRoute = AppAuditLogsRouteImport.update({
   id: '/audit-logs',
@@ -117,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/analytics': typeof AppAnalyticsRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/committees': typeof AppCommitteesRoute
   '/daily-report': typeof AppDailyReportRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/analytics': typeof AppAnalyticsRoute
   '/audit-logs': typeof AppAuditLogsRoute
   '/committees': typeof AppCommitteesRoute
   '/daily-report': typeof AppDailyReportRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/change-password': typeof ChangePasswordRoute
   '/login': typeof LoginRoute
+  '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/audit-logs': typeof AppAuditLogsRoute
   '/_app/committees': typeof AppCommitteesRoute
   '/_app/daily-report': typeof AppDailyReportRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/'
     | '/change-password'
     | '/login'
+    | '/analytics'
     | '/audit-logs'
     | '/committees'
     | '/daily-report'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/'
     | '/change-password'
     | '/login'
+    | '/analytics'
     | '/audit-logs'
     | '/committees'
     | '/daily-report'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/change-password'
     | '/login'
+    | '/_app/analytics'
     | '/_app/audit-logs'
     | '/_app/committees'
     | '/_app/daily-report'
@@ -265,6 +277,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/analytics': {
+      id: '/_app/analytics'
+      path: '/analytics'
+      fullPath: '/analytics'
+      preLoaderRoute: typeof AppAnalyticsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/audit-logs': {
       id: '/_app/audit-logs'
@@ -361,6 +380,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppAuditLogsRoute: typeof AppAuditLogsRoute
   AppCommitteesRoute: typeof AppCommitteesRoute
   AppDailyReportRoute: typeof AppDailyReportRoute
@@ -375,6 +395,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAnalyticsRoute: AppAnalyticsRoute,
   AppAuditLogsRoute: AppAuditLogsRoute,
   AppCommitteesRoute: AppCommitteesRoute,
   AppDailyReportRoute: AppDailyReportRoute,

@@ -466,7 +466,7 @@ a.eco-surface:hover {
   }
 }
 
-/* Print-safe crisp paper override for Daily Report, Monthly Recap, and Participant Profile */
+/* Print-safe crisp paper override for Daily Report, Monthly Recap, Participant Profile, and Attendance Analytics */
 @media print {
   :root,
   body,
@@ -486,6 +486,11 @@ a.eco-surface:hover {
     background: #ffffff;
     color: #111827;
     color-scheme: light;
+    box-shadow: none;
+  }
+
+  .eco-surface {
+    break-inside: avoid-page;
     box-shadow: none;
   }
 }

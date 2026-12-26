@@ -30,7 +30,7 @@ export async function loginAs(page: Page, username: string, password: string): P
   await expect(page.locator('form[data-hydrated="true"]')).toBeVisible();
   await page.getByLabel("Email atau Username").fill(username);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await page.getByRole("button", { name: /^(Login|Masuk)$/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await waitForAppHydrated(page);
 }
@@ -38,13 +38,15 @@ export async function loginAs(page: Page, username: string, password: string): P
 export async function openNavAndGetRegion(page: Page) {
   await waitForAppHydrated(page);
   const mobileMenuBtn = page.getByRole("button", { name: "Buka menu navigasi" });
+  const desktopNav = page.getByRole("complementary", { name: "Navigasi utama" });
+  await expect(mobileMenuBtn.or(desktopNav)).toBeVisible();
   if (await mobileMenuBtn.isVisible()) {
     await mobileMenuBtn.click();
     const drawer = page.getByRole("dialog", { name: "Menu navigasi mobile" });
     await expect(drawer).toBeVisible();
     return drawer;
   }
-  return page.getByRole("complementary", { name: "Navigasi utama" });
+  return desktopNav;
 }
 
 export async function selectDropdownOption(

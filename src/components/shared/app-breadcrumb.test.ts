@@ -30,6 +30,10 @@ describe("resolveBreadcrumbSegments", () => {
       { label: "Dashboard", to: "/dashboard" },
       { label: "Monthly Recap" },
     ]);
+    expect(resolveBreadcrumbSegments("/analytics")).toEqual([
+      { label: "Dashboard", to: "/dashboard" },
+      { label: "Analytics" },
+    ]);
     expect(resolveBreadcrumbSegments("/history")).toEqual([
       { label: "Dashboard", to: "/dashboard" },
       { label: "Session History" },

@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { runWithAuthorizedDb } from "@/lib/auth/authorized-db.server";
-import { getDailyReport, getMonthlyRecap, getSessionHistory } from "@/modules/reports/server";
+import {
+  getAttendanceAnalytics,
+  getDailyReport,
+  getMonthlyRecap,
+  getSessionHistory,
+} from "@/modules/reports/server";
 import type {
+  AnalyticsFilters,
+  AnalyticsResult,
   DailyReportFilters,
   DailyReportResult,
   MonthlyRecapFilters,
@@ -28,4 +35,12 @@ export const getDailyReportFn = createServerFn({ method: "GET" })
   .validator((input: DailyReportFilters | undefined) => input)
   .handler(async ({ data }): Promise<DailyReportResult> => {
     return runWithAuthorizedDb("report:read", ({ db, actor }) => getDailyReport(db, actor, data));
+  });
+
+export const getAttendanceAnalyticsFn = createServerFn({ method: "GET" })
+  .validator((input: AnalyticsFilters | undefined) => input)
+  .handler(async ({ data }): Promise<AnalyticsResult> => {
+    return runWithAuthorizedDb("report:read", ({ db, actor }) =>
+      getAttendanceAnalytics(db, actor, data),
+    );
   });

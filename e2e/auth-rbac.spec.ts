@@ -9,14 +9,14 @@ test.describe("Authentication, RBAC & Responsive Layout (PRD 6, 7, 20)", () => {
     // 1. Invalid password
     await page.getByLabel("Email atau Username").fill(E2E_ACCOUNTS.admin.username);
     await page.getByLabel("Password", { exact: true }).fill("WrongPass999!");
-    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await page.getByRole("button", { name: /^(Login|Masuk)$/ }).click();
     const wrongAlert = page.getByRole("alert");
     await expect(wrongAlert).toContainText("tidak cocok");
 
     // 2. Inactive account (panitia2)
     await page.getByLabel("Email atau Username").fill(E2E_ACCOUNTS.panitiaInactive.username);
     await page.getByLabel("Password", { exact: true }).fill(E2E_ACCOUNTS.panitiaInactive.password);
-    await page.getByRole("button", { name: "Masuk", exact: true }).click();
+    await page.getByRole("button", { name: /^(Login|Masuk)$/ }).click();
     await expect(page.getByRole("alert")).toContainText(/nonaktif|tidak cocok/i);
   });
 
