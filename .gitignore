@@ -45,3 +45,6 @@ repomix-*.xml
 repomix-*.json
 repomix-*.md
 tmp/repomix/
+
+# Local UI Reference Notes
+docs/ui-references/
